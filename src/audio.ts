@@ -1,9 +1,8 @@
 export class AudioManager {
+  // BGMは使わない（効果音のみ）。BGMファイルと自動再生処理は削除済み。
   private ctx: AudioContext | null = null;
-  private bgmAudio: HTMLAudioElement | null = null;
   private muted = false;
   private unlocked = false;
-  private bgmStarted = false;
 
   public isMuted(): boolean {
     return this.muted;
@@ -11,12 +10,6 @@ export class AudioManager {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
-    if (this.bgmAudio) {
-      this.bgmAudio.muted = muted;
-      if (!muted && this.unlocked && this.bgmAudio.paused) {
-        this.bgmAudio.play().catch(() => {});
-      }
-    }
   }
 
   public toggleMute(): boolean {
@@ -39,24 +32,6 @@ export class AudioManager {
       this.ctx.resume().catch(() => {});
     }
     this.unlocked = true;
-    this.startBgm();
-  }
-
-  private startBgm(): void {
-    if (this.bgmStarted) return;
-    this.bgmStarted = true;
-    try {
-      const audio = new Audio('assets/audio/bgm_adventure.mp3');
-      audio.loop = true;
-      audio.volume = 0.28;
-      audio.muted = this.muted;
-      this.bgmAudio = audio;
-      if (!this.muted) {
-        audio.play().catch(() => {});
-      }
-    } catch {
-      // Audio playback not available in headless or restricted environment
-    }
   }
 
   private tone(

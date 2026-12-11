@@ -37,7 +37,23 @@ export interface SortItemDef {
   spriteKey: string;
   category: SortCategory;
   hintHtml: string;
+  /** 正解後に表示する「なぜその分類になるのか」の短い説明 */
+  whyHtml?: string;
   isPetBottle?: boolean;
+}
+
+export type NaviId = 'riku' | 'sora' | 'kai' | 'saku' | 'tsuki' | 'nami';
+
+/** ミッション4の「どうして？」ミニ問題（正解・不正解どちらでも解説を表示する） */
+export interface WhyQuestion {
+  id: string;
+  questionHtml: string;
+  choices: {
+    id: string;
+    labelHtml: string;
+    isCorrect: boolean;
+  }[];
+  explainHtml: string;
 }
 
 export interface Card4RDef {

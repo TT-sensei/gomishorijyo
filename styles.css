@@ -153,8 +153,9 @@ rt {
 }
 
 .btn-sm {
-  padding: 6px 12px;
-  font-size: clamp(12px, 1.4vw, 15px);
+  padding: 10px 14px;
+  min-height: 44px;
+  font-size: clamp(14px, 1.5vw, 16px);
   border-radius: 14px;
   border-width: 2.5px;
   box-shadow: 0 3px 0 var(--border-brown);
@@ -301,8 +302,9 @@ rt {
   background: linear-gradient(180deg, #f5ebca 0%, #e5cd86 100%);
   border: 2.5px solid var(--border-brown);
   border-radius: 999px;
-  padding: 5px 12px;
-  font-size: clamp(12px, 1.35vw, 15px);
+  padding: 8px 14px;
+  min-height: 44px;
+  font-size: clamp(13px, 1.4vw, 15px);
   font-weight: 900;
   color: var(--ink);
   cursor: pointer;
@@ -409,7 +411,7 @@ rt {
 }
 
 .mission-sub {
-  font-size: clamp(10px, 1.1vw, 12px);
+  font-size: clamp(12px, 1.2vw, 13px);
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -457,7 +459,7 @@ rt {
 }
 
 .guide-text {
-  font-size: clamp(13px, 1.55vw, 17px);
+  font-size: clamp(15px, 1.7vw, 18px);
   font-weight: 800;
   line-height: 1.48;
   color: var(--ink);
@@ -664,8 +666,8 @@ rt {
   background: #f8f3df;
   border: 2.5px solid var(--orange-dark);
   border-radius: 18px;
-  padding: 6px 14px;
-  font-size: clamp(13px, 1.5vw, 16px);
+  padding: 8px 14px;
+  font-size: clamp(14px, 1.6vw, 17px);
   font-weight: 800;
   color: var(--ink);
   box-shadow: 0 3px 10px rgba(168, 96, 48, 0.16);
@@ -755,7 +757,7 @@ rt {
 }
 
 .bin-sub {
-  font-size: clamp(11px, 1.15vw, 13px);
+  font-size: clamp(12px, 1.3vw, 14px);
   font-weight: 800;
   opacity: 0.94;
   line-height: 1.25;
@@ -767,8 +769,8 @@ rt {
   background: rgba(249, 246, 238, 0.92);
   border: 2px solid var(--border-brown);
   border-radius: 14px;
-  padding: 5px 14px;
-  font-size: clamp(11px, 1.25vw, 14px);
+  padding: 6px 14px;
+  font-size: clamp(12px, 1.35vw, 15px);
   font-weight: 700;
   color: var(--ink-soft);
   text-align: center;
@@ -1051,12 +1053,13 @@ rt {
   pointer-events: auto;
   font-family: var(--font-main);
   font-weight: 900;
-  font-size: clamp(12px, 1.35vw, 15px);
+  font-size: clamp(13px, 1.5vw, 16px);
   color: var(--ink);
   background: linear-gradient(180deg, #faf8f2 0%, #e4eef2 100%);
   border: 2.5px solid var(--border-brown);
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 10px 16px;
+  min-height: 44px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1708,4 +1711,164 @@ rt {
   .guide-mini {
     height: 46px;
   }
+}
+
+/* ---------- ナビキャラ ---------- */
+.title-group-img {
+  width: min(460px, 80vw);
+  height: auto;
+  display: block;
+}
+
+.title-navi-line {
+  font-size: clamp(15px, 2vw, 20px);
+  font-weight: 900;
+  color: var(--green-dark);
+  text-align: center;
+}
+
+/* ガイドバーのナビの顔（丸く切り抜いて顔が見えるように） */
+.guide-mini.navi-face {
+  height: clamp(48px, 7vh, 64px);
+  width: clamp(48px, 7vh, 64px);
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 2.5px solid var(--border-brown);
+  background: #fdfcf8;
+}
+
+.goal-group-img {
+  width: min(520px, 92%);
+  height: auto;
+  border: 3.5px solid var(--border-brown);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
+}
+
+/* クリア時のナビのひとこと */
+.navi-clear-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--green-light);
+  border: 2.5px solid var(--green-dark);
+  border-radius: 18px;
+  padding: 8px 14px;
+  max-width: 560px;
+}
+
+.navi-clear-face {
+  height: 64px;
+  width: 64px;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 2.5px solid var(--border-brown);
+  background: #fdfcf8;
+  flex-shrink: 0;
+}
+
+/* ---------- ミッション5「処理のその先」学習画面 ---------- */
+.after-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 8px;
+  width: 100%;
+}
+
+.after-flows {
+  display: flex;
+  gap: clamp(10px, 2vw, 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  max-width: 860px;
+}
+
+.flow-col {
+  flex: 1 1 280px;
+  max-width: 410px;
+  background: rgba(249, 246, 238, 0.96);
+  border: 3px solid var(--border-brown);
+  border-radius: 20px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  box-shadow: var(--shadow-soft);
+}
+
+.flow-burn {
+  border-color: #c2744a;
+}
+
+.flow-resource {
+  border-color: var(--green-dark);
+}
+
+.flow-title {
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.flow-head-img {
+  height: 44px;
+  width: auto;
+}
+
+.flow-step {
+  background: #fcfaf3;
+  border: 2.5px solid var(--border-brown);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: clamp(14px, 1.7vw, 17px);
+  font-weight: 900;
+  color: var(--ink);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.flow-arrow {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  line-height: 1.05;
+}
+
+.flow-text {
+  font-size: clamp(14px, 1.6vw, 16px);
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 6px 0 0;
+  text-align: left;
+}
+
+.flow-note {
+  font-size: clamp(12px, 1.4vw, 14px);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: var(--yellow-light);
+  border: 2px solid var(--yellow-dark);
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 6px 0 0;
+  text-align: left;
+}
+
+.m4why-explain {
+  background: var(--green-light);
+  border: 2.5px solid var(--green-dark);
+  border-radius: 16px;
+  padding: 10px 14px;
 }

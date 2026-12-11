@@ -1,10 +1,52 @@
-import { Card4RDef, CraftIdea, EcoQuizQuestion, FacilityHotspot, MissionMeta, SortItemDef } from './types';
+import { Card4RDef, CraftIdea, EcoQuizQuestion, FacilityHotspot, MissionMeta, SortItemDef, WhyQuestion } from './types';
 
 export const MUNICIPALITY_NOTICE_HTML =
   '※ ゴミの<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>は、<ruby>住<rt>す</rt></ruby>んでいる<ruby>市<rt>し</rt></ruby>や<ruby>町<rt>まち</rt></ruby>によってちがうことがあります。';
 
 export const FOUR_R_PRINCIPLE_HTML =
-  '4Rは<ruby>順番<rt>じゅんばん</rt></ruby>に<ruby>行<rt>おこな</rt></ruby>うものではなく、ゴミを<ruby>減<rt>へ</rt></ruby>らし<ruby>資源<rt>しげん</rt></ruby>を<ruby>大切<rt>たいせつ</rt></ruby>にするための4つの<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby>だよ！';
+  '4Rは、ゴミを<ruby>減<rt>へ</rt></ruby>らすための4つの<ruby>工夫<rt>くふう</rt></ruby>だよ。3Rでは、リデュース、リユース、リサイクルの<ruby>順<rt>じゅん</rt></ruby>に<ruby>考<rt>かんが</rt></ruby>えることが<ruby>大切<rt>たいせつ</rt></ruby>だよ。リフューズも、ゴミを<ruby>生<rt>う</rt></ruby>まないための<ruby>工夫<rt>くふう</rt></ruby>だね！';
+
+// ---------- ナビキャラ（6人の案内役） ----------
+export const NAVI_PATHS: Record<string, string> = {
+  groupStart: 'assets/navi/group-start-dash.webp',
+  groupCelebration: 'assets/navi/group-celebration.webp',
+  riku: 'assets/navi/riku-07-encouraging.webp',
+  sora: 'assets/navi/sora-07-encouraging.webp',
+  kai: 'assets/navi/kai-07-encouraging.webp',
+  saku: 'assets/navi/saku-07-encouraging.webp',
+  tsuki: 'assets/navi/tsuki-07-encouraging.webp',
+  nami: 'assets/navi/nami-07-encouraging.webp',
+};
+
+export const NAVI_NAMES: Record<string, string> = {
+  riku: 'りく',
+  sora: 'そら',
+  kai: 'かい',
+  saku: 'さく',
+  tsuki: 'つき',
+  nami: 'なみ',
+};
+
+/** 画面ごとの担当ナビ（ミッション1〜5＋ミニゲーム＋クイズ＋ハブ） */
+export const NAVI_GUIDES: Record<string, string> = {
+  mission1: 'sora',
+  mission2: 'saku',
+  mission3: 'riku',
+  mission4: 'tsuki',
+  mission5: 'nami',
+  minigame_pet: 'kai',
+  minigame_crane: 'sora',
+  eco_quiz: 'kai',
+};
+
+/** ミッションクリア時の担当ナビのひとこと（短い問いかけ＋認める言葉） */
+export const NAVI_CLEAR_LINES: Record<number, string> = {
+  1: 'へらす<ruby>工夫<rt>くふう</rt></ruby>、ばっちり！ つぎは なにする？',
+  2: 'まだ<ruby>使<rt>つか</rt></ruby>えるものを<ruby>大切<rt>たいせつ</rt></ruby>にできたね！ すごいじゃん！',
+  3: '<ruby>分別<rt>ぶんべつ</rt></ruby>、かんぺき！ つぎは なにする？',
+  4: 'コンボ、すごかったよ！ できてる。すごいじゃん！',
+  5: 'ゴミのゆくえ、さいごまで<ruby>見<rt>み</rt></ruby>られたね！ すごいじゃん！',
+};
 
 export const SPRITE_PATHS: Record<string, string> = {
   guide: 'assets/sprites/guide_char.png',
@@ -35,11 +77,11 @@ export const SPRITE_PATHS: Record<string, string> = {
 };
 
 export const BG_PATHS: Record<string, string> = {
-  facility: 'assets/backgrounds/facility_exterior.png',
-  shop: 'assets/backgrounds/shop_interior.png',
-  home: 'assets/backgrounds/home_room.png',
-  sorting: 'assets/backgrounds/sorting_station.png',
-  processing: 'assets/backgrounds/processing_hall.png',
+  facility: 'assets/backgrounds/facility_exterior.webp',
+  shop: 'assets/backgrounds/shop_interior.webp',
+  home: 'assets/backgrounds/home_room.webp',
+  sorting: 'assets/backgrounds/sorting_station.webp',
+  processing: 'assets/backgrounds/processing_hall.webp',
 };
 
 export const MISSIONS: MissionMeta[] = [
@@ -180,6 +222,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     category: 'resource',
     isPetBottle: true,
     hintHtml: '♻️ ペットボトルは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！あたらしいボトルや<ruby>服<rt>ふく</rt></ruby>にうまれかわるよ。',
+    whyHtml: 'ペットボトルは、きれいに<ruby>集<rt>あつ</rt></ruby>めると<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>になる<ruby>資源<rt>しげん</rt></ruby>だよ！',
   },
   can: {
     id: 'can',
@@ -188,6 +231,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'can',
     category: 'resource',
     hintHtml: '♻️ あきかん（アルミかん）は<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！とかしてまた<ruby>新<rt>あたら</rt></ruby>しいかんにできるよ。',
+    whyHtml: 'あきかんは、とかすとまた<ruby>新<rt>あたら</rt></ruby>しいかんにうまれかわる<ruby>資源<rt>しげん</rt></ruby>だよ！',
   },
   steel_can: {
     id: 'steel_can',
@@ -196,6 +240,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'steel_can',
     category: 'resource',
     hintHtml: '♻️ <ruby>缶詰<rt>かんづめ</rt></ruby>などのスチールかんは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！<ruby>鉄<rt>てつ</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にうまれかわるよ。',
+    whyHtml: 'スチールかんは、<ruby>鉄<rt>てつ</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にうまれかわる<ruby>資源<rt>しげん</rt></ruby>だよ！',
   },
   glass_bottle: {
     id: 'glass_bottle',
@@ -204,6 +249,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'glass_bottle',
     category: 'resource',
     hintHtml: '♻️ きれいに<ruby>洗<rt>あら</rt></ruby>ったあきびんは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！とかしてまた<ruby>新<rt>あたら</rt></ruby>しいびんになるよ。',
+    whyHtml: 'あきびんは、とかすとまた<ruby>新<rt>あたら</rt></ruby>しいびんになる<ruby>資源<rt>しげん</rt></ruby>だよ！',
   },
   paper: {
     id: 'paper',
@@ -212,6 +258,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'paper',
     category: 'resource',
     hintHtml: '♻️ きれいな<ruby>新聞<rt>しんぶん</rt></ruby>やざっしは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！ノートや<ruby>再生紙<rt>さいせいし</rt></ruby>にうまれかわるよ。',
+    whyHtml: '<ruby>新聞<rt>しんぶん</rt></ruby>や<ruby>雑誌<rt>ざっし</rt></ruby>は、<ruby>集<rt>あつ</rt></ruby>めて<ruby>新<rt>あたら</rt></ruby>しい<ruby>紙<rt>かみ</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にできるよ！',
   },
   cardboard: {
     id: 'cardboard',
@@ -220,6 +267,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'cardboard_box',
     category: 'resource',
     hintHtml: '♻️ きれいなダンボールは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！たたんでひもでしばって<ruby>出<rt>だ</rt></ruby>すと、またダンボールになるよ。',
+    whyHtml: 'ダンボールは、<ruby>集<rt>あつ</rt></ruby>めてまたダンボールや<ruby>紙<rt>かみ</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にできるよ！',
   },
   milk_carton: {
     id: 'milk_carton',
@@ -228,6 +276,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'milk_carton',
     category: 'resource',
     hintHtml: '♻️ <ruby>洗<rt>あら</rt></ruby>ってひらいた<ruby>牛乳<rt>ぎゅうにゅう</rt></ruby>パックは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！トイレットペーパーなどにうまれかわるよ。',
+    whyHtml: '<ruby>牛乳<rt>ぎゅうにゅう</rt></ruby>パックは、<ruby>洗<rt>あら</rt></ruby>ってひらくとトイレットペーパーなどの<ruby>材料<rt>ざいりょう</rt></ruby>になるよ！',
   },
   food_tray: {
     id: 'food_tray',
@@ -236,6 +285,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'food_tray',
     category: 'resource',
     hintHtml: '♻️ きれいに<ruby>洗<rt>あら</rt></ruby>った<ruby>食品<rt>しょくひん</rt></ruby>トレイは<strong><ruby>資源<rt>しげん</rt></ruby>ゴミ</strong>だよ！また<ruby>新<rt>あたら</rt></ruby>しいトレイにリサイクルできるよ。',
+    whyHtml: 'きれいなトレイは、<ruby>洗<rt>あら</rt></ruby>うとまた<ruby>新<rt>あたら</rt></ruby>しいトレイの<ruby>材料<rt>ざいりょう</rt></ruby>になるよ！',
   },
 
   // ===== もやすゴミ (Burnable trash: 7 items) =====
@@ -246,6 +296,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'food',
     category: 'burnable',
     hintHtml: '🔥 くだものの<ruby>皮<rt>かわ</rt></ruby>などの<ruby>生<rt>なま</rt></ruby>ゴミは<strong>もやすゴミ</strong>だよ！<ruby>水気<rt>みずけ</rt></ruby>をきってだすと<ruby>焼却<rt>しょうきゃく</rt></ruby>しやすいよ。',
+    whyHtml: '<ruby>生<rt>なま</rt></ruby>ゴミは<ruby>水分<rt>すいぶん</rt></ruby>が<ruby>多<rt>おお</rt></ruby>いと<ruby>燃<rt>も</rt></ruby>えにくいよ。<ruby>水気<rt>みずけ</rt></ruby>を<ruby>切<rt>き</rt></ruby>る<ruby>工夫<rt>くふう</rt></ruby>も<ruby>大切<rt>たいせつ</rt></ruby>だね！',
   },
   fish_veggie: {
     id: 'fish_veggie',
@@ -254,6 +305,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'fish_veggie',
     category: 'burnable',
     hintHtml: '🔥 <ruby>魚<rt>さかな</rt></ruby>のほねや<ruby>野菜<rt>やさい</rt></ruby>くずの<ruby>生<rt>なま</rt></ruby>ゴミは<strong>もやすゴミ</strong>だよ！<ruby>水気<rt>みずけ</rt></ruby>をよくきって<ruby>出<rt>だ</rt></ruby>そう。',
+    whyHtml: '<ruby>生<rt>なま</rt></ruby>ゴミは<ruby>水分<rt>すいぶん</rt></ruby>が<ruby>多<rt>おお</rt></ruby>いと<ruby>燃<rt>も</rt></ruby>えにくいよ。<ruby>水気<rt>みずけ</rt></ruby>をよく<ruby>切<rt>き</rt></ruby>って<ruby>出<rt>だ</rt></ruby>そう！',
   },
   fallen_leaves: {
     id: 'fallen_leaves',
@@ -262,6 +314,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'fallen_leaves',
     category: 'burnable',
     hintHtml: '🔥 にわの<ruby>落<rt>お</rt></ruby>ち<ruby>葉<rt>ば</rt></ruby>や小えだは<strong>もやすゴミ</strong>だよ！かわかしてから<ruby>出<rt>だ</rt></ruby>すとかるくなるよ。',
+    whyHtml: '<ruby>落<rt>お</rt></ruby>ち<ruby>葉<rt>ば</rt></ruby>やえだは、かわかすと<ruby>燃<rt>も</rt></ruby>やしやすくなるよ！',
   },
   dirty_tissue: {
     id: 'dirty_tissue',
@@ -270,6 +323,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'dirty_tissue',
     category: 'burnable',
     hintHtml: '🔥 つかったティッシュやよごれた<ruby>紙<rt>かみ</rt></ruby>はリサイクルできないから、<strong>もやすゴミ</strong>に<ruby>分<rt>わ</rt></ruby>けるよ！',
+    whyHtml: 'よごれが<ruby>強<rt>つよ</rt></ruby>い<ruby>紙<rt>かみ</rt></ruby>は、きれいな<ruby>古紙<rt>こし</rt></ruby>とは<ruby>分<rt>わ</rt></ruby>けて<ruby>処理<rt>しょり</rt></ruby>する<ruby>場合<rt>ばあい</rt></ruby>があるよ！',
   },
   chopsticks: {
     id: 'chopsticks',
@@ -278,6 +332,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'chopsticks',
     category: 'burnable',
     hintHtml: '🔥 つかいおわった<ruby>木<rt>き</rt></ruby>のわりばしは<strong>もやすゴミ</strong>だよ！マイはしを<ruby>使<rt>つか</rt></ruby>うとゴミも<ruby>減<rt>へ</rt></ruby>らせるね。',
+    whyHtml: '<ruby>木<rt>き</rt></ruby>のわりばしは、もやして<ruby>処理<rt>しょり</rt></ruby>するよ。マイはしを<ruby>使<rt>つか</rt></ruby>うとゴミも<ruby>減<rt>へ</rt></ruby>らせるね！',
   },
   old_cloth: {
     id: 'old_cloth',
@@ -286,6 +341,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'old_cloth',
     category: 'burnable',
     hintHtml: '🔥 よごれてボロボロになった<ruby>布<rt>ぬの</rt></ruby>やぞうきんは<strong>もやすゴミ</strong>だよ！',
+    whyHtml: 'よごれてボロボロの<ruby>布<rt>ぬの</rt></ruby>は、もやすゴミとして<ruby>処理<rt>しょり</rt></ruby>するよ！',
   },
   snack_wrapper: {
     id: 'snack_wrapper',
@@ -294,6 +350,7 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     spriteKey: 'snack_wrapper',
     category: 'burnable',
     hintHtml: '🔥 あぶらやこなでよごれたおかし<ruby>袋<rt>ぶくろ</rt></ruby>は<strong>もやすゴミ</strong>に<ruby>分<rt>わ</rt></ruby>けることが多いよ！（<ruby>市<rt>し</rt></ruby>や<ruby>町<rt>まち</rt></ruby>のルールもたしかめてね）',
+    whyHtml: 'あぶらでよごれた<ruby>袋<rt>ぶくろ</rt></ruby>は、きれいな<ruby>資源<rt>しげん</rt></ruby>とは<ruby>分<rt>わ</rt></ruby>けて、もやすゴミにする<ruby>場合<rt>ばあい</rt></ruby>が<ruby>多<rt>おお</rt></ruby>いよ！',
   },
 };
 
@@ -432,7 +489,7 @@ export const CRAFT_IDEAS: CraftIdea[] = [
     subtitleHtml: '<ruby>風<rt>かぜ</rt></ruby>にゆれてキラキラ<ruby>光<rt>ひか</rt></ruby>るよ！',
     icon: '🎐',
     spriteKey: 'pet',
-    cardId: 'recycle',
+    cardId: 'reuse',
     difficulty: '★★☆ ふつう',
     materialsHtml: [
       '500mLの<ruby>空<rt>あ</rt></ruby>きペットボトル（<ruby>上<rt>うえ</rt></ruby>はんぶん）',
@@ -445,7 +502,7 @@ export const CRAFT_IDEAS: CraftIdea[] = [
       'たこ<ruby>糸<rt>いと</rt></ruby>にすずと<ruby>画用紙<rt>がようし</rt></ruby>のたんざくをむすび、キャップの<ruby>穴<rt>あな</rt></ruby>に<ruby>通<rt>とお</rt></ruby>して<ruby>完成<rt>かんせい</rt></ruby>！',
     ],
     safetyTipHtml: 'ペットボトルの<ruby>切<rt>き</rt></ruby>り<ruby>口<rt>くち</rt></ruby>は<ruby>危<rt>あぶ</rt></ruby>ないので、かならずテープでガードしておうちの<ruby>人<rt>ひと</rt></ruby>とつくろう！',
-    ecoPointHtml: 'キャップとラベルを<ruby>外<rt>はず</rt></ruby>してきれいに<ruby>洗<rt>あら</rt></ruby>うと、<strong>リサイクル</strong>にも<ruby>工作<rt>こうさく</rt></ruby>にも大かつやくだよ！',
+    ecoPointHtml: 'つかいおわったペットボトルをすてずに<ruby>工作<rt>こうさく</rt></ruby>にいかす、すてきな<strong>リユース</strong>だよ！',
   },
   {
     id: 'craft_pet_watering',
@@ -453,7 +510,7 @@ export const CRAFT_IDEAS: CraftIdea[] = [
     subtitleHtml: 'お<ruby>花<rt>はな</rt></ruby>や<ruby>野菜<rt>やさい</rt></ruby>にやさしく<ruby>水<rt>みず</rt></ruby>やり！',
     icon: '🚿',
     spriteKey: 'refill',
-    cardId: 'reduce',
+    cardId: 'reuse',
     difficulty: '★☆☆ かんたん',
     materialsHtml: [
       'きれいに<ruby>洗<rt>あら</rt></ruby>ったペットボトルとキャップ',
@@ -466,7 +523,7 @@ export const CRAFT_IDEAS: CraftIdea[] = [
       'ボトルに<ruby>水<rt>みず</rt></ruby>を<ruby>入<rt>い</rt></ruby>れてキャップをしめたら、やさしいシャワーじょうろの<ruby>完成<rt>かんせい</rt></ruby>！',
     ],
     safetyTipHtml: 'キャップに<ruby>穴<rt>あな</rt></ruby>をあけるときは、かならずおうちの<ruby>人<rt>ひと</rt></ruby>にやってもらおうね！',
-    ecoPointHtml: '<ruby>新<rt>あたら</rt></ruby>しいじょうろを<ruby>買<rt>か</rt></ruby>わずに<ruby>家<rt>いえ</rt></ruby>のもので<ruby>代用<rt>だいよう</rt></ruby>して、ゴミを<strong>リデュース</strong>しよう！',
+    ecoPointHtml: 'つかいおわったペットボトルをじょうろにうまれかわらせる、すてきな<strong>リユース</strong>だよ！<ruby>新<rt>あたら</rt></ruby>しいじょうろを<ruby>買<rt>か</rt></ruby>わずにすむね！',
   },
   {
     id: 'craft_paper_organizer',
@@ -495,7 +552,7 @@ export const CRAFT_IDEAS: CraftIdea[] = [
     subtitleHtml: 'ぬわずにむすぶだけ！お<ruby>買<rt>か</rt></ruby>い<ruby>物<rt>もの</rt></ruby>につかおう！',
     icon: '🛍️',
     spriteKey: 'mybag',
-    cardId: 'refuse',
+    cardId: 'reuse',
     difficulty: '★★☆ ふつう',
     materialsHtml: [
       '<ruby>小<rt>ちい</rt></ruby>さくなって<ruby>着<rt>き</rt></ruby>なくなったTシャツ（1まい）',
@@ -508,7 +565,44 @@ export const CRAFT_IDEAS: CraftIdea[] = [
       '<ruby>前<rt>まえ</rt></ruby>と<ruby>後<rt>うし</rt></ruby>ろのきりこみをぎゅっとかたくむすび<ruby>合<rt>あ</rt></ruby>わせたら、オリジナルマイバッグの<ruby>完成<rt>かんせい</rt></ruby>！',
     ],
     safetyTipHtml: '<ruby>布<rt>ぬの</rt></ruby>を<ruby>切<rt>き</rt></ruby>るときは、おうちの<ruby>人<rt>ひと</rt></ruby>に<ruby>見守<rt>みまも</rt></ruby>ってもらいながらやろうね！',
-    ecoPointHtml: 'つくったマイバッグでお<ruby>買<rt>か</rt></ruby>い<ruby>物<rt>もの</rt></ruby>すれば、レジ<ruby>袋<rt>ぶくろ</rt></ruby>を<ruby>断<rt>ことわ</rt></ruby>る<strong>リフューズ</strong>につながるよ！',
+    ecoPointHtml: '<ruby>古<rt>ふる</rt></ruby>いTシャツをバッグにつくりかえるのは<strong>リユース</strong>。つくったバッグでお<ruby>買<rt>か</rt></ruby>い<ruby>物<rt>もの</rt></ruby>してレジ<ruby>袋<rt>ぶくろ</rt></ruby>を<ruby>断<rt>ことわ</rt></ruby>るのは<strong>リフューズ</strong>だよ！',
+  },
+];
+
+/** ミッション4「どうして？」ミニ問題（3品目・6品目・9品目を仕分けたあとに出る） */
+export const M4_WHY_QUESTIONS: WhyQuestion[] = [
+  {
+    id: 'why_pet_rinse',
+    questionHtml: 'ペットボトルの<ruby>中<rt>なか</rt></ruby>をすすぐのはなぜ？',
+    choices: [
+      { id: 'a', labelHtml: 'きれいな<ruby>資源<rt>しげん</rt></ruby>としてリサイクルしやすくするため', isCorrect: true },
+      { id: 'b', labelHtml: 'ボトルを<ruby>重<rt>おも</rt></ruby>くするため', isCorrect: false },
+      { id: 'c', labelHtml: '<ruby>色<rt>いろ</rt></ruby>を<ruby>変<rt>か</rt></ruby>えるため', isCorrect: false },
+    ],
+    explainHtml:
+      '<ruby>中<rt>なか</rt></ruby>をすすぐと、きれいな<ruby>資源<rt>しげん</rt></ruby>としてリサイクルしやすくなるよ！キャップとラベルも<ruby>外<rt>はず</rt></ruby>して<ruby>出<rt>だ</rt></ruby>そう！',
+  },
+  {
+    id: 'why_food_drain',
+    questionHtml: '<ruby>生<rt>なま</rt></ruby>ゴミの<ruby>水気<rt>みずけ</rt></ruby>を<ruby>切<rt>き</rt></ruby>るのはなぜ？',
+    choices: [
+      { id: 'a', labelHtml: '<ruby>燃<rt>も</rt></ruby>えにくくするため', isCorrect: false },
+      { id: 'b', labelHtml: '<ruby>水分<rt>すいぶん</rt></ruby>を<ruby>減<rt>へ</rt></ruby>らして<ruby>燃<rt>も</rt></ruby>やしやすくするため', isCorrect: true },
+      { id: 'c', labelHtml: '<ruby>色<rt>いろ</rt></ruby>をきれいにするため', isCorrect: false },
+    ],
+    explainHtml:
+      '<ruby>水気<rt>みずけ</rt></ruby>を<ruby>切<rt>き</rt></ruby>ると、ゴミがかるくなって<ruby>焼却炉<rt>しょうきゃくろ</rt></ruby>でもやしやすくなるよ！',
+  },
+  {
+    id: 'why_sort_by_type',
+    questionHtml: '<ruby>資源<rt>しげん</rt></ruby>ゴミを<ruby>種類<rt>しゅるい</rt></ruby>ごとに<ruby>分<rt>わ</rt></ruby>けるのはなぜ？',
+    choices: [
+      { id: 'a', labelHtml: '<ruby>種類<rt>しゅるい</rt></ruby>ごとに<ruby>適<rt>てき</rt></ruby>した<ruby>方法<rt>ほうほう</rt></ruby>で<ruby>再生利用<rt>さいせいりよう</rt></ruby>するため', isCorrect: true },
+      { id: 'b', labelHtml: 'ぜんぶ<ruby>同<rt>おな</rt></ruby>じものにするため', isCorrect: false },
+      { id: 'c', labelHtml: '<ruby>燃<rt>も</rt></ruby>やす<ruby>量<rt>りょう</rt></ruby>を<ruby>増<rt>ふ</rt></ruby>やすため', isCorrect: false },
+    ],
+    explainHtml:
+      '<ruby>種類<rt>しゅるい</rt></ruby>ごとに<ruby>分<rt>わ</rt></ruby>けると、それぞれに<ruby>合<rt>あ</rt></ruby>った<ruby>方法<rt>ほうほう</rt></ruby>で<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にできるよ！',
   },
 ];
 
@@ -600,12 +694,12 @@ export const ECO_QUIZ_QUESTIONS: EcoQuizQuestion[] = [
     spriteKey: 'guide',
     questionHtml: '「リフューズ・リデュース・リユース・リサイクル」の4Rについて、<ruby>正<rt>ただ</rt></ruby>しいのはどれかな？',
     choices: [
-      { id: 'a', labelHtml: 'かならず1ばんめから<ruby>順番<rt>じゅんばん</rt></ruby>にやらないといけない', isCorrect: false },
+      { id: 'a', labelHtml: 'リサイクルだけすれば、リデュースやリユースはしなくていい', isCorrect: false },
       { id: 'b', labelHtml: 'おとなしかできないむずかしいルール', isCorrect: false },
       { id: 'c', labelHtml: 'ゴミを<ruby>減<rt>へ</rt></ruby>らし<ruby>資源<rt>しげん</rt></ruby>を<ruby>大切<rt>たいせつ</rt></ruby>にする4つの<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby>', isCorrect: true },
     ],
     correctFeedbackHtml:
-      '🌟 <strong>そのとおり！</strong> 4Rは<ruby>順番<rt>じゅんばん</rt></ruby>ではなく、できることから<ruby>毎日<rt>まいにち</rt></ruby>とりくめる4つの<ruby>大切<rt>たいせつ</rt></ruby>な<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby>だよ！',
+      '🌟 <strong>そのとおり！</strong> 4Rはゴミを<ruby>減<rt>へ</rt></ruby>らすための4つの<ruby>工夫<rt>くふう</rt></ruby>だよ。3Rでは、リデュース、リユース、リサイクルの<ruby>順<rt>じゅん</rt></ruby>に<ruby>考<rt>かんが</rt></ruby>えることが<ruby>大切<rt>たいせつ</rt></ruby>だよ！',
     wrongHintHtml:
       '💡 ヒント！4Rは<ruby>小学生<rt>しょうがくせい</rt></ruby>にもできる、ゴミを<ruby>減<rt>へ</rt></ruby>らし<ruby>資源<rt>しげん</rt></ruby>を<ruby>大切<rt>たいせつ</rt></ruby>にする<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby>だよ！',
   },

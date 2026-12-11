@@ -6,13 +6,18 @@ import {
   ECO_QUIZ_QUESTIONS,
   FACILITY_HOTSPOTS,
   FOUR_R_PRINCIPLE_HTML,
+  M4_WHY_QUESTIONS,
   MISSIONS,
   MUNICIPALITY_NOTICE_HTML,
+  NAVI_CLEAR_LINES,
+  NAVI_GUIDES,
+  NAVI_NAMES,
+  NAVI_PATHS,
   SPRITE_PATHS,
   buildVariedSortQueue,
 } from './data';
 import { loadProgress, saveProgress } from './platform';
-import { CardId, GameStateSnapshot, MissionId, ScreenId, SortCategory, SortItemDef } from './types';
+import { CardId, GameStateSnapshot, MissionId, NaviId, ScreenId, SortCategory, SortItemDef, WhyQuestion } from './types';
 
 class EcoAdventureGame {
   private uiLayer: HTMLElement;
@@ -64,6 +69,19 @@ class EcoAdventureGame {
   private craneTotal = 5;
   private craneMsg = '';
   private craneHint = '';
+
+  // Save loading guard: persist() stays off until the save has loaded
+  // (so a timed-out Pillowfort read can never overwrite a real save
+  // with the initial empty state).
+  private saveReady = false;
+
+  // Mission 5: 'sorting' = 6品目の仕分け / 'after' = 処理のその先の学習画面
+  private m5Phase: 'sorting' | 'after' = 'sorting';
+
+  // Mission 4: 「どうして？」ミニ問題（シャッフル済み・重複なし）
+  private m4WhyPool: WhyQuestion[] = [];
+  private m4WhyIndex = 0;
+  private blockingModalOpen = false;
 
   // Mini-game C: Eco Quiz
   private quizIndex = 0;
@@ -125,8 +143,7 @@ class EcoAdventureGame {
     requestAnimationFrame(this.loop);
   }
 
-  private async hydrateSave(): Promise<void> {
-    const saved = await loadProgress();
+  private applySave(saved: Parameters<typeof saveProgress>[0]): void {
     saved.stamps.forEach((s) => this.stamps.add(s));
     saved.cards.forEach((c) => this.cards.add(c));
     saved.discoveries.forEach((d) => this.discoveries.add(d));
@@ -139,6 +156,31 @@ class EcoAdventureGame {
     if (this.cards.size === 4) {
       this.all4RCelebrated = true;
     }
+  }
+
+  private async hydrateSave(): Promise<void> {
+    const { progress: saved, timedOut } = await loadProgress();
+    this.applySave(saved);
+    if (timedOut) {
+      // 読み込みがタイムアウトした場合は初期状態のまま保存しない。
+      // 2秒後にもう一度だけ読み直し、読めれば適用する。
+      setTimeout(async () => {
+        const retry = await loadProgress();
+        if (!retry.timedOut) {
+          this.applySave(retry.progress);
+          this.saveReady = true;
+          this.syncWindowState();
+          if (this.screen !== 'title') {
+            this.renderCurrentScreen();
+          }
+        } else {
+          // それでも読めない場合は端末内に保存がないものとして進める
+          this.saveReady = true;
+        }
+      }, 2000);
+    } else {
+      this.saveReady = true;
+    }
     this.syncWindowState();
     if (this.screen !== 'title') {
       this.renderCurrentScreen();
@@ -146,6 +188,7 @@ class EcoAdventureGame {
   }
 
   private persist(): void {
+    if (!this.saveReady) return;
     saveProgress({
       stamps: Array.from(this.stamps),
       cards: Array.from(this.cards),
@@ -228,6 +271,16 @@ class EcoAdventureGame {
     requestAnimationFrame(this.loop);
   };
 
+  /** 現在の画面の担当ナビの顔画像（ハブでは次に進むミッションの担当ナビ） */
+  private guideImg(): string {
+    if (this.screen === 'hub') {
+      const next = MISSIONS.find((m) => !this.stamps.has(m.id))?.id ?? 5;
+      return NAVI_PATHS[NAVI_GUIDES[`mission${next}`]];
+    }
+    const navi = NAVI_GUIDES[this.screen];
+    return navi ? NAVI_PATHS[navi] : SPRITE_PATHS.guide;
+  }
+
   private triggerGuideJump(): void {
     const el = this.uiLayer.querySelector('.guide-mini');
     if (!el) return;
@@ -245,6 +298,8 @@ class EcoAdventureGame {
   }
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    // 「どうして？」モーダルは答えてからしか閉じられない（流れが止まらないように）
+    if (this.blockingModalOpen) return;
     if (this.modalLayer.innerHTML !== '') {
       if (e.key === 'Escape') {
         this.closeModal();
@@ -318,8 +373,12 @@ class EcoAdventureGame {
     } else if (next === 'mission3') {
       this.setupSortingMission(buildVariedSortQueue(6, { includePet: true }), 'sort');
     } else if (next === 'mission4') {
+      // 「どうして？」ミニ問題をシャッフル（1回の挑戦中に重複しない）
+      this.m4WhyPool = this.shuffleCopy(M4_WHY_QUESTIONS);
+      this.m4WhyIndex = 0;
       this.setupSortingMission(buildVariedSortQueue(10), 'sort');
     } else if (next === 'mission5') {
+      this.m5Phase = 'sorting';
       this.setupSortingMission(buildVariedSortQueue(6), 'process');
     } else if (next === 'minigame_pet') {
       this.setupPetPrepMiniGame();
@@ -463,8 +522,9 @@ class EcoAdventureGame {
           <h1 class="title-main">ゴミ<ruby>処理場<rt>しょりじょう</rt></ruby>たんけん</h1>
           <p class="title-sub">～ゴミのゆくえを<ruby>追<rt>お</rt></ruby>いかけよう！～</p>
         </div>
+        <img class="title-group-img" src="${NAVI_PATHS.groupStart}" alt="6人のナビ">
+        <div class="title-navi-line">6<ruby>人<rt>にん</rt></ruby>のナビといっしょに、たんけんしよう！</div>
         <div class="title-hero-row">
-          <img class="guide-avatar" src="${SPRITE_PATHS.guide}" alt="たんけんガイド">
           <div class="title-cta-box">
             <button class="btn btn-green btn-lg" data-action="start-game">
               🚀 たんけんをはじめる
@@ -493,7 +553,7 @@ class EcoAdventureGame {
       <div class="hub-layout">
         ${this.renderHotspots('hub')}
         <div class="guide-bar" style="z-index:12; margin-top:6px;">
-          <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
           <div class="guide-text">${guideMsg}</div>
           ${
             allCleared
@@ -579,7 +639,7 @@ class EcoAdventureGame {
       ${this.renderTopHud('🛍️ ミッション1：ゴミを<ruby>減<rt>へ</rt></ruby>らそう（' + (this.m1Step + 1) + '/2）')}
       <div class="choice-stage">
         <div class="guide-bar">
-          <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
           <div class="guide-text">${this.m1Feedback || promptHtml}</div>
         </div>
         <div class="choice-cards-row">
@@ -616,10 +676,10 @@ class EcoAdventureGame {
       this.renderer.spawnStars(0.5, 0.45, 22, true);
       if (this.m1Step === 0) {
         this.m1Feedback =
-          '🌟 <strong>せいかい！リフューズ（<ruby>断<rt>ことわ</rt></ruby>る）！</strong> マイバッグを<ruby>使<rt>つか</rt></ruby>うと、いらないレジ<ruby>袋<rt>ぶくろ</rt></ruby>のゴミをふやさずにすむね！';
+          '🌟 <strong>せいかい！リフューズ（<ruby>断<rt>ことわ</rt></ruby>る）！</strong> マイバッグを<ruby>使<rt>つか</rt></ruby>うと、いらないレジ<ruby>袋<rt>ぶくろ</rt></ruby>を<ruby>受<rt>う</rt></ruby>け<ruby>取<rt>と</rt></ruby>らずにすむね。ゴミになるものを、はじめから<ruby>減<rt>へ</rt></ruby>らす<ruby>工夫<rt>くふう</rt></ruby>だよ！';
       } else {
         this.m1Feedback =
-          '🌟 <strong>せいかい！リデュース（<ruby>減<rt>へ</rt></ruby>らす）！</strong> つめかえ<ruby>用<rt>よう</rt></ruby>をえらぶと、プラスチック<ruby>容器<rt>ようき</rt></ruby>のゴミをぐんと<ruby>減<rt>へ</rt></ruby>らせるよ！';
+          '🌟 <strong>せいかい！リデュース（<ruby>減<rt>へ</rt></ruby>らす）！</strong> つめかえ<ruby>用<rt>よう</rt></ruby>をえらぶと、<ruby>新<rt>あたら</rt></ruby>しい<ruby>容器<rt>ようき</rt></ruby>を<ruby>何度<rt>なんど</rt></ruby>も<ruby>買<rt>か</rt></ruby>わなくてすむね。ゴミそのものを<ruby>減<rt>へ</rt></ruby>らす<ruby>工夫<rt>くふう</rt></ruby>だよ！';
       }
       this.renderMission1();
       this.bindUiEvents();
@@ -676,7 +736,7 @@ class EcoAdventureGame {
       ${this.renderTopHud('✨ ミッション2：もう<ruby>一度<rt>いちど</rt></ruby><ruby>使<rt>つか</rt></ruby>おう（' + (this.m2Step + 1) + '/3）')}
       <div class="choice-stage">
         <div class="guide-bar">
-          <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
           <div class="guide-text">${this.m2Feedback || sc.title + ' どうしようかな？'}</div>
         </div>
         <div class="reuse-hero-card">
@@ -716,7 +776,7 @@ class EcoAdventureGame {
       this.m2Transformed = true;
       this.renderer.triggerReuseMagic();
       this.m2Feedback =
-        '🌟 <strong>ナイス リユース！</strong> まだ<ruby>使<rt>つか</rt></ruby>えるものを<ruby>繰<rt>く</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>し<ruby>使<rt>つか</rt></ruby>うと、ゴミがぐっと<ruby>減<rt>へ</rt></ruby>るね！';
+        '🌟 <strong>ナイス リユース！</strong> <ruby>捨<rt>す</rt></ruby>てずに<ruby>使<rt>つか</rt></ruby>い<ruby>続<rt>つづ</rt></ruby>けることが<strong>リユース</strong>だよ！まだ<ruby>使<rt>つか</rt></ruby>えるものを<ruby>繰<rt>く</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>し<ruby>使<rt>つか</rt></ruby>うと、ゴミがぐっと<ruby>減<rt>へ</rt></ruby>るね！';
       this.renderMission2();
       this.bindUiEvents();
       this.triggerGuideJump();
@@ -760,7 +820,7 @@ class EcoAdventureGame {
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
           <div class="guide-bar">
-            <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${guideMsg}</div>
             ${
               isChallenge
@@ -800,6 +860,11 @@ class EcoAdventureGame {
             </button>
           </div>
           <div class="municipality-note">${MUNICIPALITY_NOTICE_HTML}</div>
+          ${
+            missionNum === 3
+              ? `<div class="municipality-note">このゲームでは、ゴミの<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>の<ruby>一例<rt>いちれい</rt></ruby>を<ruby>学<rt>まな</rt></ruby>ぶよ。<ruby>実際<rt>じっさい</rt></ruby>の<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>は、<ruby>住<rt>す</rt></ruby>んでいる<ruby>市<rt>し</rt></ruby>や<ruby>町<rt>まち</rt></ruby>のルールを<ruby>確<rt>たし</rt></ruby>かめよう！</div>`
+              : ''
+          }
         </div>
       </div>
     `;
@@ -861,7 +926,18 @@ class EcoAdventureGame {
 
           if (wasPet) {
             this.showPetBottleTip(() => this.advanceSortingOrComplete());
+          } else if (
+            this.screen === 'mission4' &&
+            (this.sortIndex === 3 || this.sortIndex === 6 || this.sortIndex === 9) &&
+            this.sortIndex < this.sortQueue.length
+          ) {
+            // ミッション4の差別化：「どうして？」ミニ問題を3回出す
+            this.showM4WhyModal(() => this.advanceSortingOrComplete());
           } else {
+            // ミッション3：正解後に「なぜその分類になるのか」を短く表示する
+            if (this.screen === 'mission3' && item.whyHtml) {
+              this.hintHtml = `💡 ${item.whyHtml}`;
+            }
             this.advanceSortingOrComplete();
           }
         },
@@ -931,8 +1007,105 @@ class EcoAdventureGame {
     });
   }
 
+  private shuffleCopy<T>(items: T[]): T[] {
+    const arr = [...items];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  /** ミッション4の「どうして？」ミニ問題モーダル（正解・不正解どちらでも解説を表示） */
+  private showM4WhyModal(onDone: () => void): void {
+    const q = this.m4WhyPool[this.m4WhyIndex];
+    this.m4WhyIndex += 1;
+    if (!q) {
+      onDone();
+      return;
+    }
+    this.blockingModalOpen = true;
+    this.audio.playDiscover();
+    const navi = NAVI_GUIDES.mission4;
+    this.modalLayer.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-panel" style="max-width:600px;">
+          <div class="title-tag" style="background:var(--sky-main);">💡 どうして？</div>
+          <div class="navi-clear-row">
+            <img class="navi-clear-face" src="${NAVI_PATHS[navi]}" alt="${NAVI_NAMES[navi]}">
+            <div class="guide-text" style="text-align:left;">${q.questionHtml}</div>
+          </div>
+          <div class="quiz-choices-col">
+            ${q.choices
+              .map(
+                (c, idx) => `
+                <button class="quiz-choice-btn" data-m4why="${c.id}">
+                  <span class="quiz-choice-letter">${['A', 'B', 'C'][idx] ?? idx + 1}</span>
+                  <span class="quiz-choice-label">${c.labelHtml}</span>
+                </button>
+              `
+              )
+              .join('')}
+          </div>
+          <div class="m4why-explain guide-text" style="display:none; text-align:left;"></div>
+          <button class="btn btn-green btn-lg" id="m4why-next" style="display:none;">わかった！つぎへ ➔</button>
+        </div>
+      </div>
+    `;
+    this.modalLayer.querySelectorAll<HTMLElement>('[data-m4why]').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (el.classList.contains('answered')) return;
+        const picked = q.choices.find((c) => c.id === el.dataset.m4why);
+        if (!picked) return;
+        const correct = q.choices.find((c) => c.isCorrect)!;
+        this.modalLayer.querySelectorAll<HTMLElement>('[data-m4why]').forEach((b) => {
+          b.classList.add('answered');
+          const bc = q.choices.find((c) => c.id === b.dataset.m4why);
+          if (bc?.isCorrect) {
+            b.classList.add('correct-picked');
+          } else if (b === el) {
+            b.classList.add('wrong-tried');
+            b.classList.remove('shake');
+            void b.offsetWidth;
+            b.classList.add('shake');
+          } else {
+            b.setAttribute('disabled', '');
+          }
+        });
+        if (picked.isCorrect) {
+          this.audio.playPop();
+          this.score += 50;
+        } else {
+          this.audio.playGentleShake();
+        }
+        const ex = this.modalLayer.querySelector<HTMLElement>('.m4why-explain');
+        if (ex) {
+          ex.style.display = 'block';
+          ex.innerHTML = `${
+            picked.isCorrect
+              ? '🌟 <strong>せいかい！</strong> '
+              : `💡 おしい！せいかいは「${correct.labelHtml}」だよ。`
+          } ${q.explainHtml}`;
+        }
+        const next = document.getElementById('m4why-next');
+        if (next) next.style.display = '';
+        this.syncWindowState();
+      });
+    });
+    document.getElementById('m4why-next')?.addEventListener('click', () => {
+      this.audio.playClick();
+      this.blockingModalOpen = false;
+      this.closeModal();
+      onDone();
+    });
+  }
+
   // ---------- MISSION 5: INCINERATION & RECYCLING ----------
   private renderMission5(): void {
+    if (this.m5Phase === 'after') {
+      this.renderMission5After();
+      return;
+    }
     const item = this.sortQueue[this.sortIndex];
     const total = this.sortQueue.length;
     const guideMsg = this.activeDiscoveryHtml
@@ -946,7 +1119,7 @@ class EcoAdventureGame {
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
           <div class="guide-bar">
-            <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${guideMsg}</div>
           </div>
           ${item ? `<div class="sort-item-tag">${item.nameHtml}</div>` : ''}
@@ -995,11 +1168,11 @@ class EcoAdventureGame {
         if (dest === 'burnable') {
           this.renderer.triggerProcessEffect('incinerate');
           this.processMessage =
-            '🔥 <strong><ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby>で<ruby>処理中<rt>しょりちゅう</rt></ruby>！</strong> 焼却炉でもやすことで、ゴミの<ruby>量<rt>りょう</rt></ruby>がぐんと<ruby>減<rt>へ</rt></ruby>るよ！';
+            '🔥 <strong><ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby>で<ruby>処理中<rt>しょりちゅう</rt></ruby>！</strong> <ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby>では、ゴミを<ruby>高<rt>たか</rt></ruby>い<ruby>温度<rt>おんど</rt></ruby>で<ruby>燃<rt>も</rt></ruby>やして、<ruby>量<rt>りょう</rt></ruby>を<ruby>大<rt>おお</rt></ruby>きく<ruby>減<rt>へ</rt></ruby>らすよ！';
         } else {
           this.renderer.triggerProcessEffect('recycle');
           this.processMessage =
-            '♻️ <strong>リサイクル<ruby>施設<rt>しせつ</rt></ruby>で<ruby>加工中<rt>かこうちゅう</rt></ruby>！</strong> <ruby>選別<rt>せんべつ</rt></ruby>・<ruby>加工<rt>かこう</rt></ruby>されて、<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>になるよ！';
+            '♻️ <strong>リサイクル<ruby>施設<rt>しせつ</rt></ruby>で<ruby>加工中<rt>かこうちゅう</rt></ruby>！</strong> <ruby>資源<rt>しげん</rt></ruby>ゴミは<ruby>種類<rt>しゅるい</rt></ruby>ごとに<ruby>選別<rt>せんべつ</rt></ruby>・<ruby>加工<rt>かこう</rt></ruby>され、<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>になるよ！';
         }
         this.renderMission5();
         this.bindUiEvents();
@@ -1008,11 +1181,11 @@ class EcoAdventureGame {
           this.sortIndex += 1;
           this.sortLocked = false;
           if (this.sortIndex >= this.sortQueue.length) {
-            this.completeMission(
-              5,
-              ['recycle'],
-              'もやすゴミは<ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby>で、<ruby>資源<rt>しげん</rt></ruby>ゴミはリサイクル<ruby>施設<rt>しせつ</rt></ruby>で、それぞれに<ruby>合<rt>あ</rt></ruby>った<ruby>処理<rt>しょり</rt></ruby>が<ruby>行<rt>おこな</rt></ruby>われるんだね！'
-            );
+            // すぐにクリアにしない。「処理のその先」の学習画面へ
+            this.m5Phase = 'after';
+            this.processMessage = '';
+            this.renderMission5();
+            this.bindUiEvents();
           } else {
             this.renderer.conveyor.currentSpriteKey = this.sortQueue[this.sortIndex].spriteKey;
             this.renderer.conveyor.itemEnterProgress = 0;
@@ -1032,6 +1205,50 @@ class EcoAdventureGame {
       this.bindUiEvents();
     }
     this.syncWindowState();
+  }
+
+  /** ミッション5の後半：処理のその先（焼却灰→最終処分場／資源化→新しい製品） */
+  private renderMission5After(): void {
+    this.uiLayer.innerHTML = `
+      ${this.renderTopHud('🏭 ミッション5：ゴミのゆくえ')}
+      <div class="after-screen">
+        <div class="guide-bar">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+          <div class="guide-text">ゴミは、そのあとどうなるの？ 2つの<ruby>流<rt>なが</rt></ruby>れを<ruby>見<rt>み</rt></ruby>てみよう！</div>
+        </div>
+        <div class="after-flows">
+          <div class="flow-col flow-burn">
+            <div class="flow-title">🔥 もやすゴミの<ruby>流<rt>なが</rt></ruby>れ</div>
+            <img class="flow-head-img" src="${SPRITE_PATHS.food}" alt="生ゴミ">
+            <div class="flow-step">もやすゴミ</div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby></div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>焼却灰<rt>しょうきゃくはい</rt></ruby>などの<ruby>残<rt>のこ</rt></ruby>さ</div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby></div>
+            <p class="flow-text"><ruby>燃<rt>も</rt></ruby>やした<ruby>後<rt>あと</rt></ruby>にも、<ruby>灰<rt>はい</rt></ruby>などが<ruby>残<rt>のこ</rt></ruby>るんだ。その<ruby>一部<rt>いちぶ</rt></ruby>は<ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby>に<ruby>運<rt>はこ</rt></ruby>ばれ、<ruby>埋<rt>う</rt></ruby>め<ruby>立<rt>た</rt></ruby>てられるよ。</p>
+            <p class="flow-note"><ruby>施設<rt>しせつ</rt></ruby>によっては、<ruby>焼却灰<rt>しょうきゃくはい</rt></ruby>の<ruby>一部<rt>いちぶ</rt></ruby>をセメントの<ruby>材料<rt>ざいりょう</rt></ruby>などに<ruby>再利用<rt>さいりよう</rt></ruby>することもあるよ。</p>
+          </div>
+          <div class="flow-col flow-resource">
+            <div class="flow-title">♻️ <ruby>資源<rt>しげん</rt></ruby>ゴミの<ruby>流<rt>なが</rt></ruby>れ</div>
+            <img class="flow-head-img" src="${SPRITE_PATHS.pet}" alt="ペットボトル">
+            <div class="flow-step"><ruby>資源<rt>しげん</rt></ruby>ゴミ</div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>選別<rt>せんべつ</rt></ruby></div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>圧縮<rt>あっしゅく</rt></ruby>・<ruby>加工<rt>かこう</rt></ruby></div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>再生原料<rt>さいせいげんりょう</rt></ruby></div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby></div>
+            <p class="flow-text"><ruby>集<rt>あつ</rt></ruby>めた<ruby>資源<rt>しげん</rt></ruby>ゴミは、<ruby>種類<rt>しゅるい</rt></ruby>ごとに<ruby>分<rt>わ</rt></ruby>けられ、<ruby>加工<rt>かこう</rt></ruby>されて、<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>になるよ！</p>
+            <img class="flow-head-img" src="${SPRITE_PATHS.recycled_goods}" alt="新しい製品">
+          </div>
+        </div>
+        <button class="btn btn-green btn-lg" data-action="m5-finish">👀 見学完了！</button>
+      </div>
+    `;
   }
 
   // ---------- MISSION COMPLETE & REWARDS ----------
@@ -1086,6 +1303,15 @@ class EcoAdventureGame {
           <div class="title-tag" style="background:var(--orange-main);">💮 ミッション${missionId} クリア！</div>
           <h2 class="modal-title">スタンプをゲットしたよ！</h2>
           <p class="guide-text" style="margin:0;">${summaryHtml}</p>
+          ${
+            NAVI_CLEAR_LINES[missionId]
+              ? `
+            <div class="navi-clear-row">
+              <img class="navi-clear-face" src="${NAVI_PATHS[NAVI_GUIDES[`mission${missionId}`]]}" alt="${NAVI_NAMES[NAVI_GUIDES[`mission${missionId}`]]}">
+              <div class="guide-text" style="text-align:left;"><strong>${NAVI_NAMES[NAVI_GUIDES[`mission${missionId}`]]}：</strong>${NAVI_CLEAR_LINES[missionId]}</div>
+            </div>`
+              : ''
+          }
           ${cardHtml}
           ${
             all4RJustCompleted
@@ -1130,6 +1356,7 @@ class EcoAdventureGame {
       ${this.renderTopHud('👑 ゴミ<ruby>処理<rt>しょり</rt></ruby>マスター', true)}
       <div class="goal-panel">
         <div class="master-crown">👑 <ruby>称号<rt>しょうごう</rt></ruby>：ゴミ<ruby>処理<rt>しょり</rt></ruby>マスター 👑</div>
+        <img class="goal-group-img" src="${NAVI_PATHS.groupCelebration}" alt="6人のナビのお祝い">
         <p class="goal-message">
           やったね！ ゴミを<ruby>減<rt>へ</rt></ruby>らし、<ruby>正<rt>ただ</rt></ruby>しく<ruby>分<rt>わ</rt></ruby>けて、まちをきれいにすることができたよ！
         </p>
@@ -1235,7 +1462,7 @@ class EcoAdventureGame {
       { idx: 0, icon: '🔴', text: '1. キャップ' },
       { idx: 1, icon: '🏷️', text: '2. ラベル' },
       { idx: 2, icon: '💧', text: '3. すすぐ' },
-      { idx: 3, icon: '💥', text: '4. ぺしゃんこ' },
+      { idx: 3, icon: '↔️', text: '4. よこからつぶす' },
     ];
 
     let btnLabel = '';
@@ -1258,7 +1485,7 @@ class EcoAdventureGame {
       }
     } else if (pp.step === 3) {
       const rem = pp.squashMaxTaps - pp.squashTaps;
-      btnLabel = `💥 ぎゅっとぺしゃんこ！（あと${rem}かい）`;
+      btnLabel = `↔️ よこから軽くつぶす！（あと${rem}かい）`;
       btnCls = 'btn-yellow';
     }
 
@@ -1272,8 +1499,8 @@ class EcoAdventureGame {
             : pp.step === 2
               ? 'ボトルをタップして<strong>シャカシャカ</strong>ふろう！ピカピカ100%をめざしてね！'
               : pp.step === 3
-                ? '✨ ピカピカ100%！さいごに<strong>ぎゅっとぺしゃんこ</strong>にしてかさばらないようにしよう！'
-                : '🌟 ぺしゃんこ<ruby>完成<rt>かんせい</rt></ruby>！リサイクルへしゅっぱつ！';
+                ? '✨ ピカピカ100%！さいごに<strong>よこから軽くつぶして</strong>、かさを小さくしよう！'
+                : '🌟 すっきり<ruby>完成<rt>かんせい</rt></ruby>！リサイクルへしゅっぱつ！';
 
     const starsHtml = Array.from({ length: this.petPrepTotal }, (_, i) =>
       i < this.petPrepStars ? '⭐' : '☆'
@@ -1284,7 +1511,7 @@ class EcoAdventureGame {
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
           <div class="guide-bar">
-            <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${this.petPrepMsg || defaultGuide}</div>
             <div class="hud-pill" style="background:#f8f4e3; white-space:nowrap;">${starsHtml} ${this.petPrepSparkleScore}pt</div>
           </div>
@@ -1302,9 +1529,10 @@ class EcoAdventureGame {
           ${
             pp.step < 4
               ? `<button class="btn ${btnCls} pet-action-btn" data-action="pet-action">${btnLabel}</button>`
-              : `<div class="combo-banner">✨ ピカピカ＆ぺしゃんこ！リサイクルOK！ ✨</div>`
+              : `<div class="combo-banner">✨ ピカピカ＆すっきり！リサイクルOK！ ✨</div>`
           }
           <div class="municipality-note">${MUNICIPALITY_NOTICE_HTML}</div>
+          <div class="municipality-note">ペットボトルの<ruby>出<rt>だ</rt></ruby>し<ruby>方<rt>かた</rt></ruby>や、つぶすかどうかは<ruby>市<rt>し</rt></ruby>や<ruby>町<rt>まち</rt></ruby>によって<ruby>違<rt>ちが</rt></ruby>うよ。<ruby>実際<rt>じっさい</rt></ruby>のルールを<ruby>確<rt>たし</rt></ruby>かめよう！</div>
         </div>
       </div>
     `;
@@ -1409,13 +1637,13 @@ class EcoAdventureGame {
           this.audio.playDiscover();
           this.renderer.spawnStars(0.5, 0.48, 26, true);
           this.renderer.spawnFloatingText(0.5, 0.36, 'ピカピカ100%✨', '#4a8a5b', 1.2);
-          this.petPrepMsg = '✨ なかがピカピカ100%になったよ！さいごに<strong>ぎゅっとぺしゃんこ</strong>にしよう！';
+          this.petPrepMsg = '✨ なかがピカピカ100%になったよ！さいごに<strong>よこから軽くつぶして</strong>、かさを小さくしよう！';
           this.triggerGuideJump();
         }
         this.renderCurrentScreen();
       }
     } else if (pp.step === 3) {
-      // Step 4: Bonus ぺしゃんこ squash (2 taps!)
+      // Step 4: よこから軽くつぶす (2 taps!)
       pp.squashTaps += 1;
       pp.wiggleTimer = 0.25;
       this.audio.playBottleCrush(pp.squashTaps);
@@ -1424,7 +1652,7 @@ class EcoAdventureGame {
         this.score += 30;
         this.renderer.spawnStars(0.5, 0.54, 12, false);
         this.renderer.spawnFloatingText(0.5, 0.42, 'ベコッ！', '#c47842', 1.1);
-        this.petPrepMsg = '💥 ベコッ！もう1かいぎゅっとおして<strong>ぺしゃんこ</strong>にしよう！';
+        this.petPrepMsg = '💥 ベコッ！もう1かい、よこから軽くつぶそう！';
         this.renderCurrentScreen();
       } else {
         pp.step = 4;
@@ -1433,8 +1661,8 @@ class EcoAdventureGame {
         this.petPrepSparkleScore += 80;
         this.score += 80;
         this.renderer.spawnStars(0.5, 0.52, 28, true);
-        this.renderer.spawnFloatingText(0.5, 0.4, 'ペシャンコ！⭐', '#c86d68', 1.25);
-        this.petPrepMsg = '🌟 ペシャンコ大せいこう！かさばらずにリサイクルできるね！';
+        this.renderer.spawnFloatingText(0.5, 0.4, 'かさが小さくなった！⭐', '#c86d68', 1.25);
+        this.petPrepMsg = '🌟 かさが小さくなったよ！リサイクルに出しやすくなったね！';
         this.renderCurrentScreen();
         this.triggerGuideJump();
 
@@ -1456,7 +1684,7 @@ class EcoAdventureGame {
                  <div class="pet-tally-stars">${starsBig}</div>
                  <div class="pet-tally-score">キラキラ スコア：<strong>${this.petPrepSparkleScore} てん</strong></div>
                </div>
-               3ほんぜんぶ、キャップとラベルをはずしてピカピカ＆ぺしゃんこにできたね！きれいにすると、あたらしいペットボトルや<ruby>服<rt>ふく</rt></ruby>にうまれかわりやすくなるよ！`,
+               3ほんぜんぶ、キャップとラベルをはずしてピカピカにし、よこから軽くつぶせたね！きれいにすると、あたらしいペットボトルや<ruby>服<rt>ふく</rt></ruby>にうまれかわりやすくなるよ！`,
               'minigame_pet'
             );
           } else {
@@ -1515,7 +1743,7 @@ class EcoAdventureGame {
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
           <div class="guide-bar">
-            <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${this.craneMsg || defaultGuide}</div>
           </div>
           ${cr.heldItem ? `<div class="sort-item-tag">${cr.heldItem.nameHtml}</div>` : ''}
@@ -1699,7 +1927,7 @@ class EcoAdventureGame {
       ${this.renderTopHud(`❓ エコクイズ コーナー（${this.quizIndex + 1}/${total}）`)}
       <div class="quiz-stage">
         <div class="guide-bar">
-          <img class="guide-mini" src="${SPRITE_PATHS.guide}" alt="ガイド">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
           <div class="guide-text">${guideMsg}</div>
         </div>
         <div class="quiz-card">
@@ -2183,6 +2411,13 @@ class EcoAdventureGame {
               'まだ<ruby>使<rt>つか</rt></ruby>えるものを<ruby>繰<rt>く</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>し<ruby>活用<rt>かつよう</rt></ruby>する「リユース」をまなんだよ！'
             );
           }
+        } else if (act === 'm5-finish') {
+          this.audio.playClick();
+          this.completeMission(
+            5,
+            ['recycle'],
+            'もやすゴミは<ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby>で、<ruby>資源<rt>しげん</rt></ruby>ゴミはリサイクル<ruby>施設<rt>しせつ</rt></ruby>で、それぞれに<ruby>合<rt>あ</rt></ruby>った<ruby>処理<rt>しょり</rt></ruby>が<ruby>行<rt>おこな</rt></ruby>われるんだね！<ruby>焼却<rt>しょうきゃく</rt></ruby>のあとの<ruby>灰<rt>はい</rt></ruby>のゆくえまで<ruby>見<rt>み</rt></ruby>られたよ！'
+          );
         } else if (act === 'reset-all') {
           this.audio.playClick();
           this.stamps.clear();

@@ -236,13 +236,24 @@ export class CanvasRenderer {
   private preloadImages(): void {
     const loadMap = (entries: Record<string, string>, prefix: string) => {
       for (const [key, src] of Object.entries(entries)) {
+        if (this.images.has(`${prefix}:${key}`)) continue;
         const img = new Image();
         img.src = src;
         this.images.set(`${prefix}:${key}`, img);
       }
     };
-    loadMap(BG_PATHS, 'bg');
-    loadMap(SPRITE_PATHS, 'sprite');
+    // 優先読み込み：タイトル／ハブの背景とガイドを先に読み、画面が真っ白にならないようにする。
+    // 残りは少し遅らせて読み込む（背景が未読込でもグラデーションの代替表示がある）。
+    const firstBg = new Image();
+    firstBg.src = BG_PATHS.facility;
+    this.images.set('bg:facility', firstBg);
+    const firstGuide = new Image();
+    firstGuide.src = SPRITE_PATHS.guide;
+    this.images.set('sprite:guide', firstGuide);
+    setTimeout(() => {
+      loadMap(BG_PATHS, 'bg');
+      loadMap(SPRITE_PATHS, 'sprite');
+    }, 60);
   }
 
   public resize = (): void => {
@@ -1742,11 +1753,12 @@ export class CanvasRenderer {
     const wiggle = pp.wiggleTimer > 0 ? Math.sin(pp.wiggleTimer * 36) * 0.1 : 0;
     const bob = pp.step === 3 || pp.step === 4 ? 0 : Math.sin(this.time * 3.8) * 4;
 
-    // Squash transform (compresses vertically & widens horizontally, anchored near bottom)
+    // Squash transform: 横から軽くつぶす演出（横に少し広がり、縦は少しだけ低くなる。
+    // 完全に押しつぶすのではなく、適度なつぶれ方にする）
     const sq = pp.squashVisual;
-    const scaleX = enterT * (1 + sq * 0.22);
-    const scaleY = enterT * (1 - sq * 0.52);
-    const squashOffsetY = sq * s * 0.21;
+    const scaleX = enterT * (1 + sq * 0.3);
+    const scaleY = enterT * (1 - sq * 0.22);
+    const squashOffsetY = sq * s * 0.09;
 
     const bw = s * 0.46; // bottle body width
     const bh = s * 0.66; // bottle body height
