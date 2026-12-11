@@ -662,6 +662,8 @@ rt {
 }
 
 .hint-bubble {
+  position: relative;
+  z-index: 50;
   pointer-events: auto;
   background: #f8f3df;
   border: 2.5px solid var(--orange-dark);
@@ -671,9 +673,8 @@ rt {
   font-weight: 800;
   color: var(--ink);
   box-shadow: 0 3px 10px rgba(168, 96, 48, 0.16);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  display: inline-block;
+  text-align: left;
   animation: gentleShake 0.4s ease;
   max-width: min(700px, 94vw);
 }
@@ -775,6 +776,31 @@ rt {
   color: var(--ink-soft);
   text-align: center;
   align-self: center;
+}
+
+/* 地域差の注意：分別を扱う画面の最初にだけ出す短い一言 */
+.local-first-banner {
+  pointer-events: auto;
+  background: #eef6fb;
+  border: 2px solid #639eb5;
+  border-radius: 14px;
+  padding: 7px 14px;
+  font-size: clamp(13px, 1.5vw, 16px);
+  font-weight: 800;
+  color: #2f5a6d;
+  text-align: center;
+  align-self: center;
+  max-width: 96%;
+  line-height: 1.4;
+}
+
+/* PET工程カードの「場所・だれが」表示 */
+.pet-order-meta {
+  font-size: clamp(10px, 1.05vw, 11px);
+  font-weight: 700;
+  color: #2f5a6d;
+  line-height: 1.25;
+  text-align: center;
 }
 
 /* Modals (4R Cards, Stamp Book, Mission Clear, PET Tip) */
@@ -1777,7 +1803,7 @@ rt {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 0 8px;
   width: 100%;
 }
@@ -1956,7 +1982,7 @@ rt {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   max-width: 860px;
 }
@@ -2071,12 +2097,12 @@ rt {
   background: #eae3d5;
   border: 2px dashed var(--border-brown);
   border-radius: 12px;
-  padding: 6px 4px;
+  padding: 4px 4px;
   font-size: clamp(11px, 1.3vw, 13px);
   font-weight: 800;
   color: var(--ink-soft);
   text-align: center;
-  min-height: 44px;
+  min-height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2104,7 +2130,7 @@ rt {
 .pet-order-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 .pet-order-card {
@@ -2113,12 +2139,12 @@ rt {
   background: #fcfaf3;
   border: 2.5px solid var(--border-brown);
   border-radius: 16px;
-  padding: 8px 6px;
+  padding: 5px 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   min-height: 88px;
   box-shadow: 0 3px 0 rgba(107, 91, 78, 0.22);
 }
@@ -2134,17 +2160,17 @@ rt {
   animation: gentleShake 0.4s ease;
 }
 .pet-order-icon {
-  font-size: clamp(20px, 2.6vw, 28px);
+  font-size: clamp(18px, 2.2vw, 24px);
 }
 .pet-order-title {
-  font-size: clamp(12px, 1.4vw, 15px);
+  font-size: clamp(12px, 1.3vw, 14px);
   font-weight: 900;
   color: var(--ink);
   line-height: 1.3;
   text-align: center;
 }
 .pet-order-desc {
-  font-size: clamp(10px, 1.2vw, 12px);
+  font-size: clamp(10px, 1.1vw, 11px);
   font-weight: 700;
   color: var(--ink-soft);
   line-height: 1.35;

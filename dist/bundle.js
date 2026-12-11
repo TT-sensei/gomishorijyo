@@ -178,6 +178,7 @@
   // src/data.ts
   var MUNICIPALITY_NOTICE_HTML = "\u203B \u3053\u306E\u30B2\u30FC\u30E0\u3067\u306F\u3001<ruby>\u5B66\u7FD2\u7528<rt>\u304C\u304F\u3057\u3085\u3046\u3088\u3046</rt></ruby>\u306E\u30E2\u30C7\u30EB<ruby>\u5E02<rt>\u3057</rt></ruby>\u306E<ruby>\u5206<rt>\u308F</rt></ruby>\u3051<ruby>\u65B9<rt>\u304B\u305F</rt></ruby>\u3067<ruby>\u904A<rt>\u3042\u305D</rt></ruby>\u3076\u3088\u3002\u30B4\u30DF\u306E<ruby>\u5206<rt>\u308F</rt></ruby>\u3051<ruby>\u65B9<rt>\u304B\u305F</rt></ruby>\u306F\u3001<ruby>\u4F4F<rt>\u3059</rt></ruby>\u3093\u3067\u3044\u308B<ruby>\u5E02<rt>\u3057</rt></ruby>\u3084<ruby>\u753A<rt>\u307E\u3061</rt></ruby>\u306B\u3088\u3063\u3066\u3061\u304C\u3046\u3053\u3068\u304C\u3042\u308A\u307E\u3059\u3002";
   var LOCAL_RULE_HTML = "\u3053\u306E\u30B4\u30DF\u306F\u3001<ruby>\u4F4F<rt>\u3059</rt></ruby>\u3093\u3067\u3044\u308B<ruby>\u5E02<rt>\u3057</rt></ruby>\u3084<ruby>\u753A<rt>\u307E\u3061</rt></ruby>\u306B\u3088\u3063\u3066<ruby>\u51FA<rt>\u3060</rt></ruby>\u3057<ruby>\u65B9<rt>\u304B\u305F</rt></ruby>\u304C\u3061\u304C\u3046\u3088\u3002<ruby>\u5E02\u5F79\u6240<rt>\u3057\u3084\u304F\u3057\u3087</rt></ruby>\u306E\u30B4\u30DF<ruby>\u5206\u5225\u8868<rt>\u3076\u3093\u3079\u3064\u3072\u3087\u3046</rt></ruby>\u3092<ruby>\u8ABF<rt>\u3057\u3089</rt></ruby>\u3079\u3066\u307F\u3088\u3046\uFF01";
+  var LOCAL_FIRST_HTML = "\u30B4\u30DF\u306E<ruby>\u5206<rt>\u308F</rt></ruby>\u3051<ruby>\u65B9<rt>\u304B\u305F</rt></ruby>\u306F\u3001<ruby>\u4F4F<rt>\u3059</rt></ruby>\u3093\u3067\u3044\u308B\u307E\u3061\u306B\u3088\u3063\u3066\u3061\u304C\u3046\u3088\u3002\u3053\u3053\u3067\u306F<ruby>\u5B66\u7FD2\u7528<rt>\u304C\u304F\u3057\u3085\u3046\u3088\u3046</rt></ruby>\u306E<ruby>\u5206<rt>\u308F</rt></ruby>\u3051<ruby>\u65B9<rt>\u304B\u305F</rt></ruby>\u3067<ruby>\u7DF4\u7FD2<rt>\u308C\u3093\u3057\u3085\u3046</rt></ruby>\u3057\u3088\u3046\uFF01";
   var FOUR_R_PRINCIPLE_HTML = "4R\u306F\u3001\u30B4\u30DF\u3092<ruby>\u6E1B<rt>\u3078</rt></ruby>\u3089\u3059\u305F\u3081\u306E4\u3064\u306E<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\u3060\u3088\u30023R\u3067\u306F\u3001\u30EA\u30C7\u30E5\u30FC\u30B9\u3001\u30EA\u30E6\u30FC\u30B9\u3001\u30EA\u30B5\u30A4\u30AF\u30EB\u306E<ruby>\u9806<rt>\u3058\u3085\u3093</rt></ruby>\u306B<ruby>\u8003<rt>\u304B\u3093\u304C</rt></ruby>\u3048\u308B\u3053\u3068\u304C<ruby>\u5927\u5207<rt>\u305F\u3044\u305B\u3064</rt></ruby>\u3060\u3088\u3002\u30EA\u30D5\u30E5\u30FC\u30BA\u3082\u3001\u30B4\u30DF\u3092<ruby>\u751F<rt>\u3046</rt></ruby>\u307E\u306A\u3044\u305F\u3081\u306E<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\u3060\u306D\uFF01";
   var NAVI_PATHS = {
     groupStart: "assets/navi/group-start-dash.webp",
@@ -445,6 +446,19 @@
       prepHtml: "\u30AD\u30E3\u30C3\u30D7\u3068\u30E9\u30D9\u30EB\u3092<ruby>\u5916<rt>\u306F\u305A</rt></ruby>\u3057\u3066\u3001<ruby>\u4E2D<rt>\u306A\u304B</rt></ruby>\u3092\u3059\u3059\u3054\u3046\u3002",
       reasonHtml: "<ruby>\u98F2\u6599\u7528<rt>\u3044\u3093\u308A\u3087\u3046\u3088\u3046</rt></ruby>\u306E\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u306F\u3001<ruby>\u8B58\u5225\u8868\u793A<rt>\u3057\u304D\u3079\u3064\u3072\u3087\u3046\u3058</rt></ruby>\u30DE\u30FC\u30AF\u3092<ruby>\u78BA\u8A8D<rt>\u304B\u304F\u306B\u3093</rt></ruby>\u3057\u3066\u3001\u304D\u308C\u3044\u306B<ruby>\u96C6<rt>\u3042\u3064</rt></ruby>\u3081\u308B\u3068\u30EA\u30B5\u30A4\u30AF\u30EB\u3067\u304D\u308B\u3088\u3002",
       pitfallHtml: "\u30B7\u30E3\u30F3\u30D7\u30FC\u3084<ruby>\u6D17\u5264<rt>\u305B\u3093\u3056\u3044</rt></ruby>\u306E<ruby>\u5BB9\u5668<rt>\u3088\u3046\u304D</rt></ruby>\u306F\u3001\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3068<ruby>\u540C<rt>\u304A\u306A</rt></ruby>\u3058<ruby>\u5F62<rt>\u304B\u305F\u3061</rt></ruby>\u3067\u3082\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3058\u3083\u306A\u3044\u3088\u3002\u30DE\u30FC\u30AF\u3092<ruby>\u898B<rt>\u307F</rt></ruby>\u3066\u307F\u3088\u3046\u3002\u3042\u3076\u3089\u304C\u3064\u3044\u305F\u3082\u306E\u3084\u3001\u3068\u304F\u3079\u3064\u306A<ruby>\u8ABF\u5473\u6599<rt>\u3061\u3087\u3046\u307F\u308A\u3087\u3046</rt></ruby>\u306E<ruby>\u5BB9\u5668<rt>\u3088\u3046\u304D</rt></ruby>\u306B\u306F<ruby>\u4F8B\u5916<rt>\u308C\u3044\u304C\u3044</rt></ruby>\u3082\u3042\u308B\u3088\u3002"
+    },
+    // ===== プラスチックの容器（PETボトルとまちがえやすいもの） =====
+    shampoo_bottle: {
+      id: "shampoo_bottle",
+      nameHtml: "\u30B7\u30E3\u30F3\u30D7\u30FC\u306E<ruby>\u5BB9\u5668<rt>\u3088\u3046\u304D</rt></ruby>",
+      plainName: "\u30B7\u30E3\u30F3\u30D7\u30FC\u306E\u5BB9\u5668",
+      spriteKey: "shampoo_bottle",
+      category: "plastic",
+      hintHtml: "\u{1F9F4} \u30B7\u30E3\u30F3\u30D7\u30FC\u306A\u3069\u306E<ruby>\u5BB9\u5668<rt>\u3088\u3046\u304D</rt></ruby>\u306F\u3001<ruby>\u98F2\u6599\u7528<rt>\u3044\u3093\u308A\u3087\u3046\u3088\u3046</rt></ruby>\u306E\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3068\u306F\u3079\u3064\u306E\u3082\u306E\u3060\u3088\u3002",
+      whyHtml: "\u30B7\u30E3\u30F3\u30D7\u30FC\u3084<ruby>\u6D17\u5264<rt>\u305B\u3093\u3056\u3044</rt></ruby>\u306E<ruby>\u5BB9\u5668<rt>\u3088\u3046\u304D</rt></ruby>\u306F\u3001\u30D7\u30E9\u30B9\u30C1\u30C3\u30AF\u306E<ruby>\u5BB9\u5668\u5305\u88C5<rt>\u3088\u3046\u304D\u307B\u3046\u305D\u3046</rt></ruby>\u306E<ruby>\u4EF2\u9593<rt>\u306A\u304B\u307E</rt></ruby>\u3060\u3088\u3002<ruby>\u98F2\u6599\u7528<rt>\u3044\u3093\u308A\u3087\u3046\u3088\u3046</rt></ruby>\u306E\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3068\u306F<ruby>\u5225<rt>\u3079\u3064</rt></ruby>\u306B<ruby>\u96C6<rt>\u3042\u3064</rt></ruby>\u3081\u308B\u3093\u3060\u3002",
+      prepHtml: "<ruby>\u4E2D\u8EAB<rt>\u306A\u304B\u307F</rt></ruby>\u3092<ruby>\u4F7F<rt>\u3064\u304B</rt></ruby>\u3044\u304D\u3063\u3066\u3001<ruby>\u4E2D<rt>\u306A\u304B</rt></ruby>\u3092\u304B\u308B\u304F\u3059\u3059\u3054\u3046\u3002",
+      reasonHtml: "\u30D7\u30E9\u30B9\u30C1\u30C3\u30AF\u306E<ruby>\u5BB9\u5668<rt>\u3088\u3046\u304D</rt></ruby>\u306F\u3001\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3068\u306F<ruby>\u7D20\u6750<rt>\u305D\u3056\u3044</rt></ruby>\u3084\u30EA\u30B5\u30A4\u30AF\u30EB\u306E<ruby>\u65B9\u6CD5<rt>\u307B\u3046\u307B\u3046</rt></ruby>\u304C<ruby>\u9055<rt>\u3061\u304C</rt></ruby>\u3046\u3088\u3002",
+      pitfallHtml: "<ruby>\u5F62<rt>\u304B\u305F\u3061</rt></ruby>\u306F\u306B\u3066\u3044\u308B\u3051\u308C\u3069\u3001<ruby>\u98F2<rt>\u306E</rt></ruby>\u307F<ruby>\u7269<rt>\u3082\u306E</rt></ruby>\u306E\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3068\u306F<ruby>\u7D20\u6750<rt>\u305D\u3056\u3044</rt></ruby>\u3084<ruby>\u7528\u9014<rt>\u3088\u3046\u3068</rt></ruby>\u304C<ruby>\u9055<rt>\u3061\u304C</rt></ruby>\u3046\u3088\u3002<ruby>\u8B58\u5225<rt>\u3057\u304D\u3079\u3064</rt></ruby>\u30DE\u30FC\u30AF\u3092<ruby>\u898B<rt>\u307F</rt></ruby>\u3066\u307F\u3088\u3046\uFF01"
     },
     // ===== 缶などの金属資源 =====
     can: {
@@ -1369,15 +1383,17 @@
   var M5_HEAT_NOTE_HTML = "<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u306B\u3088\u3063\u3066\u306F\u3001\u30B4\u30DF\u3092<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u305F<ruby>\u71B1<rt>\u306D\u3064</rt></ruby>\u3067<ruby>\u96FB\u6C17<rt>\u3067\u3093\u304D</rt></ruby>\u3092\u3064\u304F\u3063\u305F\u308A\u3001\u304A\u3086\u3092\u308F\u304B\u3057\u305F\u308A\u3059\u308B\u3088\u3002\u3059\u3079\u3066\u306E<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u3067\u304A\u306A\u3058\u3067\u306F\u306A\u3044\u3088\u3002";
   var M5_EXHAUST_HTML = "\u30B4\u30DF\u3092<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3059\u3068\u3001\u3051\u3080\u308A\u3084\u30AC\u30B9\u304C<ruby>\u767A\u751F<rt>\u306F\u3063\u305B\u3044</rt></ruby>\u3059\u308B\u3088\u3002<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u3067\u306F\u3001<ruby>\u85AC\u54C1<rt>\u3084\u304F\u3072\u3093</rt></ruby>\u3084\u308D\u904E\u306A\u3069\u3092\u4F7F\u3063\u305F<ruby>\u8A2D\u5099<rt>\u305B\u3064\u3073</rt></ruby>\u3067\u3001\u3051\u3080\u308A\u306B<ruby>\u542B<rt>\u3075\u304F</rt></ruby>\u307E\u308C\u308B\u3088\u3054\u308C\u306A\u3069\u3092<ruby>\u53D6<rt>\u3068</rt></ruby>\u308A\u306E\u305E\u3044\u3066\u3044\u308B\u3093\u3060\u3002";
   var M5_PET_FLOW = [
-    { id: "pet_sort", titleHtml: "<ruby>\u5206\u5225<rt>\u3076\u3093\u3079\u3064</rt></ruby>\u3059\u308B", descHtml: "\u30AD\u30E3\u30C3\u30D7\u3068\u30E9\u30D9\u30EB\u3092<ruby>\u5916<rt>\u306F\u305A</rt></ruby>\u3057\u3066\u3001<ruby>\u4E2D<rt>\u306A\u304B</rt></ruby>\u3092\u3059\u3059\u3044\u3067<ruby>\u51FA<rt>\u3060</rt></ruby>\u3059\u3088\u3002", icon: "\u{1F9F4}" },
-    { id: "pet_collect", titleHtml: "<ruby>\u56DE\u53CE<rt>\u304B\u3044\u3057\u3085\u3046</rt></ruby>\u3059\u308B", descHtml: "<ruby>\u53CE\u96C6\u8ECA<rt>\u3057\u3085\u3046\u3057\u3085\u3046\u3057\u3083</rt></ruby>\u304C\u3001\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3092<ruby>\u96C6<rt>\u3042\u3064</rt></ruby>\u3081\u3066<ruby>\u904B<rt>\u306F\u3053</rt></ruby>\u3076\u3088\u3002", icon: "\u{1F69B}" },
-    { id: "pet_remove", titleHtml: "<ruby>\u7570\u7269<rt>\u3044\u3076\u3064</rt></ruby>\u3092<ruby>\u53D6<rt>\u3068</rt></ruby>\u308A\u306E\u305E\u304F", descHtml: "\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3058\u3083\u306A\u3044\u3082\u306E\u3084\u3001\u3088\u3054\u308C\u305F\u3082\u306E\u3092<ruby>\u53D6<rt>\u3068</rt></ruby>\u308A\u306E\u305E\u304F\u3088\u3002", icon: "\u{1F50D}" },
-    { id: "pet_press", titleHtml: "<ruby>\u5727\u7E2E<rt>\u3042\u3063\u3057\u3085\u304F</rt></ruby>\u3059\u308B", descHtml: "\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3092\u304E\u3085\u3063\u3068<ruby>\u5727\u7E2E<rt>\u3042\u3063\u3057\u3085\u304F</rt></ruby>\u3057\u3066\u3001\u30D9\u30FC\u30EB\uFF08\u304B\u305F\u307E\u308A\uFF09\u306B\u3059\u308B\u3088\u3002", icon: "\u{1F5DC}\uFE0F" },
-    { id: "pet_factory", titleHtml: "\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3078", descHtml: "\u30D9\u30FC\u30EB\u3092\u3001\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3078<ruby>\u904B<rt>\u306F\u3053</rt></ruby>\u3076\u3088\u3002", icon: "\u{1F3ED}" },
-    { id: "pet_wash", titleHtml: "<ruby>\u9078\u5225<rt>\u305B\u3093\u3079\u3064</rt></ruby>\u30FB<ruby>\u6D17\u6D44<rt>\u305B\u3093\u3058\u3087\u3046</rt></ruby>", descHtml: "<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3067\u3001\u3082\u3046<ruby>\u4E00\u5EA6<rt>\u3044\u3061\u3069</rt></ruby>\u3048\u3089\u3093\u3067\u3001\u304D\u308C\u3044\u306B<ruby>\u6D17<rt>\u3042\u3089</rt></ruby>\u3046\u3088\u3002", icon: "\u{1FAE7}" },
-    { id: "pet_flake", titleHtml: "\u3053\u307E\u304B\u304F\u304F\u3060\u3044\u3066\u30D5\u30EC\u30FC\u30AF\u306A\u3069\u306E<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B", descHtml: "\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3092\u3053\u307E\u304B\u304F\u304F\u3060\u3044\u3066\u3001\u30D5\u30EC\u30FC\u30AF\u306A\u3069\u306E<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B\u3088\u3002", icon: "\u2728" },
-    { id: "pet_new", titleHtml: "<ruby>\u65B0<rt>\u3042\u305F\u3089</rt></ruby>\u3057\u3044<ruby>\u88FD\u54C1<rt>\u305B\u3044\u3072\u3093</rt></ruby>\u306E<ruby>\u6750\u6599<rt>\u3056\u3044\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B", descHtml: "<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u304B\u3089\u3001\u3042\u305F\u3089\u3057\u3044\u30DC\u30C8\u30EB\u3084<ruby>\u670D<rt>\u3075\u304F</rt></ruby>\u306A\u3069\u304C\u3064\u304F\u3089\u308C\u308B\u3088\u3002", icon: "\u{1F455}" }
+    { id: "pet_sort", titleHtml: "<ruby>\u5206\u5225<rt>\u3076\u3093\u3079\u3064</rt></ruby>\u3059\u308B", descHtml: "\u30AD\u30E3\u30C3\u30D7\u3068\u30E9\u30D9\u30EB\u3092<ruby>\u5916<rt>\u306F\u305A</rt></ruby>\u3057\u3066\u3001<ruby>\u4E2D<rt>\u306A\u304B</rt></ruby>\u3092\u3059\u3059\u3044\u3067<ruby>\u51FA<rt>\u3060</rt></ruby>\u3059\u3088\u3002", icon: "\u{1F9F4}", placeHtml: "\u{1F3E0} <ruby>\u5BB6\u5EAD<rt>\u304B\u3066\u3044</rt></ruby>", whoHtml: "\u308F\u305F\u3057\u305F\u3061" },
+    { id: "pet_collect", titleHtml: "<ruby>\u56DE\u53CE<rt>\u304B\u3044\u3057\u3085\u3046</rt></ruby>\u3059\u308B", descHtml: "<ruby>\u53CE\u96C6\u8ECA<rt>\u3057\u3085\u3046\u3057\u3085\u3046\u3057\u3083</rt></ruby>\u304C\u3001\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3092<ruby>\u96C6<rt>\u3042\u3064</rt></ruby>\u3081\u3066<ruby>\u904B<rt>\u306F\u3053</rt></ruby>\u3076\u3088\u3002", icon: "\u{1F69B}", placeHtml: "\u307E\u3061 \u2192 <ruby>\u56DE\u53CE\u65BD\u8A2D<rt>\u304B\u3044\u3057\u3085\u3046\u3057\u305B\u3064</rt></ruby>", whoHtml: "<ruby>\u53CE\u96C6\u8ECA<rt>\u3057\u3085\u3046\u3057\u3085\u3046\u3057\u3083</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" },
+    { id: "pet_remove", titleHtml: "<ruby>\u7570\u7269<rt>\u3044\u3076\u3064</rt></ruby>\u3092<ruby>\u53D6<rt>\u3068</rt></ruby>\u308A\u306E\u305E\u304F", descHtml: "\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3058\u3083\u306A\u3044\u3082\u306E\u3084\u3001\u3088\u3054\u308C\u305F\u3082\u306E\u3092<ruby>\u53D6<rt>\u3068</rt></ruby>\u308A\u306E\u305E\u304F\u3088\u3002", icon: "\u{1F50D}", placeHtml: "<ruby>\u56DE\u53CE\u65BD\u8A2D<rt>\u304B\u3044\u3057\u3085\u3046\u3057\u305B\u3064</rt></ruby>", whoHtml: "<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" },
+    { id: "pet_press", titleHtml: "<ruby>\u5727\u7E2E<rt>\u3042\u3063\u3057\u3085\u304F</rt></ruby>\u3059\u308B", descHtml: "\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3092\u304E\u3085\u3063\u3068<ruby>\u5727\u7E2E<rt>\u3042\u3063\u3057\u3085\u304F</rt></ruby>\u3057\u3066\u3001\u30D9\u30FC\u30EB\uFF08\u304B\u305F\u307E\u308A\uFF09\u306B\u3059\u308B\u3088\u3002", icon: "\u{1F5DC}\uFE0F", placeHtml: "<ruby>\u56DE\u53CE\u65BD\u8A2D<rt>\u304B\u3044\u3057\u3085\u3046\u3057\u305B\u3064</rt></ruby>", whoHtml: "<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" },
+    { id: "pet_factory", titleHtml: "\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3078", descHtml: "\u30D9\u30FC\u30EB\u3092\u3001\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3078<ruby>\u904B<rt>\u306F\u3053</rt></ruby>\u3076\u3088\u3002", icon: "\u{1F3ED}", placeHtml: "<ruby>\u56DE\u53CE\u65BD\u8A2D<rt>\u304B\u3044\u3057\u3085\u3046\u3057\u305B\u3064</rt></ruby> \u2192 \u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>", whoHtml: "<ruby>\u53CE\u96C6\u8ECA<rt>\u3057\u3085\u3046\u3057\u3085\u3046\u3057\u3083</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" },
+    { id: "pet_wash", titleHtml: "<ruby>\u9078\u5225<rt>\u305B\u3093\u3079\u3064</rt></ruby>\u30FB<ruby>\u6D17\u6D44<rt>\u305B\u3093\u3058\u3087\u3046</rt></ruby>", descHtml: "<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3067\u3001\u3082\u3046<ruby>\u4E00\u5EA6<rt>\u3044\u3061\u3069</rt></ruby>\u3048\u3089\u3093\u3067\u3001\u304D\u308C\u3044\u306B<ruby>\u6D17<rt>\u3042\u3089</rt></ruby>\u3046\u3088\u3002", icon: "\u{1FAE7}", placeHtml: "\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>", whoHtml: "<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" },
+    { id: "pet_flake", titleHtml: "\u3053\u307E\u304B\u304F\u304F\u3060\u3044\u3066\u30D5\u30EC\u30FC\u30AF\u306A\u3069\u306E<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B", descHtml: "\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u3092\u3053\u307E\u304B\u304F\u304F\u3060\u3044\u3066\u3001\u30D5\u30EC\u30FC\u30AF\u306A\u3069\u306E<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B\u3088\u3002", icon: "\u2728", placeHtml: "\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>", whoHtml: "<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" },
+    { id: "pet_new", titleHtml: "<ruby>\u65B0<rt>\u3042\u305F\u3089</rt></ruby>\u3057\u3044<ruby>\u88FD\u54C1<rt>\u305B\u3044\u3072\u3093</rt></ruby>\u306E<ruby>\u6750\u6599<rt>\u3056\u3044\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B", descHtml: "<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u304B\u3089\u3001\u3042\u305F\u3089\u3057\u3044\u30DC\u30C8\u30EB\u3084<ruby>\u670D<rt>\u3075\u304F</rt></ruby>\u306A\u3069\u304C\u3064\u304F\u3089\u308C\u308B\u3088\u3002", icon: "\u{1F455}", placeHtml: "\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>", whoHtml: "<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>" }
   ];
+  var M5_PET_TRANSPORT_NOTE_HTML = "\u{1F69B} \u300C<ruby>\u56DE\u53CE<rt>\u304B\u3044\u3057\u3085\u3046</rt></ruby>\u3059\u308B\u300D\u306F<ruby>\u5BB6\u5EAD<rt>\u304B\u3066\u3044</rt></ruby>\u2192<ruby>\u56DE\u53CE\u65BD\u8A2D<rt>\u304B\u3044\u3057\u3085\u3046\u3057\u305B\u3064</rt></ruby>\u3078\u3001\u300C\u30EA\u30B5\u30A4\u30AF\u30EB<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3078\u300D\u306F<ruby>\u56DE\u53CE\u65BD\u8A2D<rt>\u304B\u3044\u3057\u3085\u3046\u3057\u305B\u3064</rt></ruby>\u2192<ruby>\u5DE5\u5834<rt>\u3053\u3046\u3058\u3087\u3046</rt></ruby>\u3078\u3002<ruby>\u904B<rt>\u306F\u3053</rt></ruby>\u3076\u3082\u306E\u3068<ruby>\u884C<rt>\u3044</rt></ruby>\u304D<ruby>\u5148<rt>\u3055\u304D</rt></ruby>\u304C\u3061\u304C\u3046\u3088\u3002";
+  var M5_BURN_LINK_HTML = "\u{1F525}\u2192\u2668\uFE0F\u2192\u{1F32B}\uFE0F\u2192\u26F0\uFE0F <ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u305F<ruby>\u71B1<rt>\u306D\u3064</rt></ruby>\u306F\u3001<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u306B\u3088\u3063\u3066\u306F<ruby>\u96FB\u6C17<rt>\u3067\u3093\u304D</rt></ruby>\u3084\u304A\u3086\u306B\u3001\u3051\u3080\u308A\u306F\u304D\u308C\u3044\u306B\u3057\u3066\u304B\u3089<ruby>\u7159\u7A81<rt>\u3048\u3093\u3068\u3064</rt></ruby>\u3078\u3001<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u3063\u305F<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u306F<ruby>\u6700\u7D42\u51E6\u5206\u5834<rt>\u3055\u3044\u3057\u3085\u3046\u3057\u3087\u3076\u3093\u3058\u3087\u3046</rt></ruby>\u3078\u3002<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u3066\u3082\u3001\u3059\u3079\u3066\u306A\u304F\u306A\u308B\u308F\u3051\u3067\u306F\u306A\u3044\u3088\u3002";
   var M5_RECYCLE_OTHERS = [
     { id: "recycle_can", titleHtml: "\u304B\u3093\uFF08<ruby>\u91D1\u5C5E<rt>\u304D\u3093\u305E\u304F</rt></ruby>\uFF09", descHtml: "\u30A2\u30EB\u30DF\u304B\u3093\u3068\u30B9\u30C1\u30FC\u30EB\u304B\u3093\u3092<ruby>\u9078\u5225<rt>\u305B\u3093\u3079\u3064</rt></ruby>\u3057\u3066\u3001\u3068\u304B\u3059\u306A\u3069\u3057\u3066<ruby>\u6750\u6599<rt>\u3056\u3044\u308A\u3087\u3046</rt></ruby>\u306B\u3059\u308B\u3088\u3002", icon: "\u{1F96B}" },
     { id: "recycle_paper", titleHtml: "<ruby>\u7D19<rt>\u304B\u307F</rt></ruby>", descHtml: "<ruby>\u7D19<rt>\u304B\u307F</rt></ruby>\u3092\u307B\u3050\u3057\u3066<ruby>\u539F\u6599<rt>\u3052\u3093\u308A\u3087\u3046</rt></ruby>\u306B<ruby>\u623B<rt>\u3082\u3069</rt></ruby>\u3057\u3001<ruby>\u518D\u751F\u7D19<rt>\u3055\u3044\u305B\u3044\u3057</rt></ruby>\u306A\u3069\u306B\u3059\u308B\u3088\u3002", icon: "\u{1F4F0}" },
@@ -1483,6 +1499,16 @@
         { id: "c", labelHtml: "\u30B4\u30DF\u3092<ruby>\u5206<rt>\u308F</rt></ruby>\u3051\u305A\u306B\u3001\u305C\u3093\u3076\u304A\u306A\u3058<ruby>\u888B<rt>\u3075\u304F\u308D</rt></ruby>\u306B<ruby>\u5165<rt>\u3044</rt></ruby>\u308C\u308B", isCorrect: false }
       ],
       explainHtml: "\u30DE\u30A4\u30D0\u30C3\u30B0\u3084\u3064\u3081\u304B\u3048\u3001\u305F\u3079<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u3057\u3092<ruby>\u6E1B<rt>\u3078</rt></ruby>\u3089\u3059\u3053\u3068\u3001\u3082\u306E\u3092\u306A\u304C\u304F<ruby>\u4F7F<rt>\u3064\u304B</rt></ruby>\u3046\u3053\u3068\u306F\u3001\u304D\u3087\u3046\u304B\u3089\u3067\u304D\u308B<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\u3060\u3088\u3002"
+    },
+    {
+      id: "final_ash",
+      questionHtml: "\u30B4\u30DF\u3092<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u305F\u3042\u3068\u306B\u3082<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u304C<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u308B\u306E\u306F\u306A\u305C\uFF1F \u3060\u304B\u3089\u3001\u308F\u305F\u3057\u305F\u3061\u306B\u306F\u3069\u3093\u306A<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\u304C\u3067\u304D\u308B\u304B\u306A\uFF1F",
+      choices: [
+        { id: "a", labelHtml: "<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u3066\u3082<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u306A\u3069\u304C<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u308B\u304B\u3089\u3001\u30B4\u30DF\u305D\u306E\u3082\u306E\u3092<ruby>\u6E1B<rt>\u3078</rt></ruby>\u3089\u3059<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\uFF08\u30EA\u30C7\u30E5\u30FC\u30B9\u30FB\u30EA\u30D5\u30E5\u30FC\u30BA\uFF09\u304C<ruby>\u5927\u5207<rt>\u305F\u3044\u305B\u3064</rt></ruby>\u3060\u3088", isCorrect: true },
+        { id: "b", labelHtml: "<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u305B\u3070<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u3082\u306A\u304F\u306A\u308B\u304B\u3089\u3001\u305F\u304F\u3055\u3093<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u305B\u3070\u3044\u3044", isCorrect: false },
+        { id: "c", labelHtml: "<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u304C<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u308B\u306E\u306F\u3001<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057<ruby>\u65B9<rt>\u304B\u305F</rt></ruby>\u304C<ruby>\u60AA<rt>\u308F\u308B</rt></ruby>\u3044\u304B\u3089", isCorrect: false }
+      ],
+      explainHtml: "\u30B4\u30DF\u3092<ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u3066\u3082\u3001<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u306A\u3069\u304C<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u308B\u3088\u3002\u3060\u304B\u3089\u3001\u306F\u3058\u3081\u304B\u3089\u30B4\u30DF\u3092<ruby>\u51FA<rt>\u3060</rt></ruby>\u3055\u306A\u3044<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\uFF08\u30DE\u30A4\u30D0\u30C3\u30B0\u30FB\u3064\u3081\u304B\u3048\u30FB\u305F\u3079<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u3057\u3092<ruby>\u6E1B<rt>\u3078</rt></ruby>\u3089\u3059\u30FB\u3082\u306E\u3092\u306A\u304C\u304F<ruby>\u4F7F<rt>\u3064\u304B</rt></ruby>\u3046\uFF09\u304C<ruby>\u5927\u5207<rt>\u305F\u3044\u305B\u3064</rt></ruby>\u306A\u3093\u3060\u30024R\u306E\u306F\u3058\u3081\u306E<ruby>\u4E00\u6B69<rt>\u3044\u3063\u307D</rt></ruby>\u3068\u3001<ruby>\u6700\u7D42\u51E6\u5206\u5834<rt>\u3055\u3044\u3057\u3085\u3046\u3057\u3087\u3076\u3093\u3058\u3087\u3046</rt></ruby>\u306E<ruby>\u5B66\u7FD2<rt>\u304C\u304F\u3057\u3085\u3046</rt></ruby>\u304C\u3064\u306A\u304C\u3063\u3066\u3044\u308B\u306D\uFF01"
     }
   ];
   var FINAL_MESSAGE_HTML = "\u30B4\u30DF\u3092<ruby>\u6E1B<rt>\u3078</rt></ruby>\u3089\u3059<ruby>\u5DE5\u592B<rt>\u304F\u3075\u3046</rt></ruby>\u3092\u3057\u3066\u3001<ruby>\u6B63<rt>\u305F\u3060</rt></ruby>\u3057\u304F<ruby>\u5206<rt>\u308F</rt></ruby>\u3051\u3066<ruby>\u51FA<rt>\u3060</rt></ruby>\u3059\u3053\u3068\u3002\u305D\u3057\u3066\u3001<ruby>\u96C6<rt>\u3042\u3064</rt></ruby>\u3081\u308B<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>\u3001<ruby>\u51E6\u7406<rt>\u3057\u3087\u308A</rt></ruby>\u3059\u308B<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>\u3001<ruby>\u8CC7\u6E90<rt>\u3057\u3052\u3093</rt></ruby>\u3092\u3046\u307E\u308C\u304B\u308F\u3089\u305B\u308B<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>\u305F\u3061\u304C<ruby>\u5354\u529B<rt>\u304D\u3087\u3046\u308A\u3087\u304F</rt></ruby>\u3059\u308B\u3053\u3068\u3002\u307F\u3093\u306A\u306E<ruby>\u66AE<rt>\u304F</rt></ruby>\u3089\u3057\u306F\u3001\u305F\u304F\u3055\u3093\u306E<ruby>\u4EBA<rt>\u3072\u3068</rt></ruby>\u306E<ruby>\u4ED5\u4E8B<rt>\u3057\u3054\u3068</rt></ruby>\u306B\u3088\u3063\u3066<ruby>\u652F<rt>\u3055\u3055</rt></ruby>\u3048\u3089\u308C\u3066\u3044\u308B\u3093\u3060\u306D\uFF01";
@@ -4049,9 +4075,13 @@
     /** ミッション4：前半5品目は PET・缶・紙の3ビン、後半から5ビン */
     setupM4() {
       const firstHalf = buildVariedSortQueue(5, { categories: ["pet", "metal", "paper"] });
-      const secondHalf = buildVariedSortQueue(5, {
-        categories: ["pet", "metal", "glass", "paper", "hazardous"]
-      });
+      const secondHalf = [
+        ...buildVariedSortQueue(4, {
+          categories: ["pet", "metal", "glass", "paper", "hazardous"]
+        }),
+        // PETボトルとまちがえやすいシャンプーの容器は、必ず出す（「なぜ違うのか」を学ぶため）
+        SORT_ITEMS_CATALOG.shampoo_bottle
+      ];
       const localItems = this.shuffleCopy([
         SORT_ITEMS_CATALOG.food_tray,
         SORT_ITEMS_CATALOG.snack_wrapper,
@@ -4547,7 +4577,7 @@
       }
       this.uiLayer.innerHTML = `
       ${this.renderTopHud(headerTitle)}
-      ${this.renderHotspots("sorting")}
+      ${done === 0 ? "" : this.renderHotspots("sorting")}
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
           <div class="guide-bar">
@@ -4556,6 +4586,7 @@
             ${isChallenge ? `<div class="hud-pill" style="background:#edf5ee;">\u267B\uFE0F <ruby>\u8CC7\u6E90<rt>\u3057\u3052\u3093</rt></ruby> ${this.renderer.conveyor.resourcesCollected}</div>` : ""}
           </div>
           ${missionNum === 3 && m3Stage ? `<div class="m3-stage-banner">${m3Stage.descHtml}</div>` : ""}
+          ${done === 0 ? `<div class="local-first-banner">\u{1F30F} ${LOCAL_FIRST_HTML}</div>` : ""}
           <div class="sort-status-strip">
             ${item ? `<div class="sort-item-tag">${item.icon ? item.icon + " " : ""}${item.nameHtml}</div>` : ""}
             <div class="combo-gauge-wrap ${isFever ? "fever" : ""}">
@@ -4602,7 +4633,7 @@
         return stage.bins.findIndex((b) => b.categories.includes(item.category));
       }
       const visible = this.visibleM4Bins();
-      if (item.localRule || item.category === "hazardous") {
+      if (item.localRule || item.category === "hazardous" || item.category === "plastic") {
         return visible.findIndex((b) => b.id === "bin_other");
       }
       return visible.findIndex((b) => b.category === item.category);
@@ -4708,7 +4739,8 @@
         this.renderer.conveyor.combo = 0;
         this.renderer.conveyor.shakeTimer = 0.45;
         const correctLabel = correctBin >= 0 ? this.binLabelFor(missionNum, correctBin) : "";
-        this.hintHtml = correctLabel ? `\u{1F4A1} \u304A\u3057\u3044\uFF01\u3053\u308C\u306F\u300C${correctLabel}\u300D\u3060\u3088\u3002${item.whyHtml ?? item.hintHtml}` : `\u{1F4A1} ${item.hintHtml}`;
+        const whyNot = item.pitfallHtml ? `<br>\u26A0\uFE0F \u306A\u305C\u3061\u304C\u3046\u306E\uFF1F ${item.pitfallHtml}` : "";
+        this.hintHtml = correctLabel ? `\u{1F4A1} \u304A\u3057\u3044\uFF01\u3053\u308C\u306F\u300C${correctLabel}\u300D\u3060\u3088\u3002${item.whyHtml ?? item.hintHtml}${whyNot}` : `\u{1F4A1} ${item.hintHtml}${whyNot}`;
         this.renderCurrentScreen();
       }
       this.syncWindowState();
@@ -4889,13 +4921,14 @@
       const guideMsg = this.activeDiscoveryHtml ? `\u{1F4A1} <strong>\u306F\u3063\u3051\u3093\uFF01</strong> ${this.activeDiscoveryHtml}` : this.processMessage || "\u308F\u304B\u308C\u305F\u30B4\u30DF\u3092\u3001<ruby>\u6B63<rt>\u305F\u3060</rt></ruby>\u3057\u3044<ruby>\u51E6\u7406\u65BD\u8A2D<rt>\u3057\u3087\u308A\u3057\u305B\u3064</rt></ruby>\u3078<ruby>\u9001<rt>\u304A\u304F</rt></ruby>\u308D\u3046\uFF01\u3069\u3061\u3089\u306E<ruby>\u65BD\u8A2D<rt>\u3057\u305B\u3064</rt></ruby>\u3078\u3044\u304F\u304B\u306A\uFF1F";
       this.uiLayer.innerHTML = `
       ${this.renderTopHud(`\u{1F3ED} \u30DF\u30C3\u30B7\u30E7\u30F35\uFF1A\u30B4\u30DF\u306E\u3086\u304F\u3048\uFF08${Math.min(this.sortIndex + 1, total)}/${total}\uFF09`)}
-      ${this.renderHotspots("processing")}
+      ${this.sortIndex === 0 ? "" : this.renderHotspots("processing")}
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
           <div class="guide-bar">
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="\u30CA\u30D3">
             <div class="guide-text">${guideMsg}</div>
           </div>
+          ${this.sortIndex === 0 ? `<div class="local-first-banner">\u{1F30F} ${LOCAL_FIRST_HTML}</div>` : ""}
           ${item ? `<div class="sort-item-tag">${item.nameHtml}</div>` : ""}
         </div>
 
@@ -5022,6 +5055,7 @@
         ).join("")}
         </div>
         <div class="flow-note">\u{1F525} <ruby>\u71C3<rt>\u3082</rt></ruby>\u3084\u3057\u3066\u3082\u3001\u3059\u3079\u3066\u306A\u304F\u306A\u308B\u308F\u3051\u3067\u306F\u306A\u3044\u3088\u3002<ruby>\u7070<rt>\u306F\u3044</rt></ruby>\u306A\u3069\u304C<ruby>\u6B8B<rt>\u306E\u3053</rt></ruby>\u308A\u3001<ruby>\u9069\u5207<rt>\u3066\u304D\u305B\u3064</rt></ruby>\u306B<ruby>\u51E6\u7406<rt>\u3057\u3087\u308A</rt></ruby>\u3055\u308C\u3001<ruby>\u4E00\u90E8<rt>\u3044\u3061\u3076</rt></ruby>\u3092<ruby>\u518D\u5229\u7528<rt>\u3055\u3044\u308A\u3088\u3046</rt></ruby>\u3059\u308B<ruby>\u5834\u5408<rt>\u3070\u3042\u3044</rt></ruby>\u3082\u3042\u308B\u3088\u3002</div>
+        <div class="flow-note">${M5_BURN_LINK_HTML}</div>
         ${this.m5BurnRevealed < steps.length ? `<button class="btn btn-orange btn-lg" data-action="m5-next-step">\u3064\u304E\u306E<ruby>\u5DE5\u7A0B<rt>\u3053\u3046\u3066\u3044</rt></ruby>\u3078 \u2794\uFF08${this.m5BurnRevealed}/${steps.length}\uFF09</button>` : `<div class="combo-banner">\u2728 <ruby>\u713C\u5374<rt>\u3057\u3087\u3046\u304D\u3083\u304F</rt></ruby>\u306E<ruby>\u6D41<rt>\u306A\u304C</rt></ruby>\u308C\u3001\u305C\u3093\u3076<ruby>\u898B<rt>\u307F</rt></ruby>\u3089\u308C\u305F\u306D\uFF01 \u2728</div>`}
       `;
       }
@@ -5064,10 +5098,11 @@
         const done = placed.length >= M5_PET_FLOW.length;
         return `
         <p class="guide-text" style="margin:0;">\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u304C\u3046\u307E\u308C\u304B\u308F\u308B\u307E\u3067\u306E<ruby>\u9806\u756A<rt>\u3058\u3085\u3093\u3070\u3093</rt></ruby>\u3092\u3001\u30BF\u30C3\u30D7\u3057\u3066\u306A\u3089\u3079\u3088\u3046\uFF01 ${done ? "" : `\u3064\u304E\u306F\u300C${M5_PET_FLOW[placed.length].titleHtml}\u300D\u3060\u3088\u3002`}</p>
+        <div class="flow-note">${M5_PET_TRANSPORT_NOTE_HTML}</div>
         <div class="pet-order-placed">
           ${M5_PET_FLOW.map((s, i) => {
           const isPlaced = i < placed.length;
-          return `<div class="pet-order-slot ${isPlaced ? "filled" : ""}">${isPlaced ? `<span class="pet-order-num">${i + 1}</span>${s.icon} ${s.titleHtml}` : `${i + 1}\u3070\u3093\u3081`}</div>`;
+          return `<div class="pet-order-slot ${isPlaced ? "filled" : ""}">${isPlaced ? `<span class="pet-order-num">${i + 1}</span>${s.icon} ${s.titleHtml}<span class="pet-order-meta">\u{1F4CD}${s.placeHtml}</span>` : `${i + 1}\u3070\u3093\u3081`}</div>`;
         }).join("")}
         </div>
         ${done ? `<div class="combo-banner">\u2728 \u304B\u3093\u307A\u304D\u306A<ruby>\u9806\u756A<rt>\u3058\u3085\u3093\u3070\u3093</rt></ruby>\uFF01\u30DA\u30C3\u30C8\u30DC\u30C8\u30EB\u306E\u3086\u304F\u3048\u304C\u308F\u304B\u3063\u305F\u306D\uFF01 \u2728</div>
@@ -5081,6 +5116,7 @@
                         <span class="pet-order-icon">${s.icon}</span>
                         <span class="pet-order-title">${s.titleHtml}</span>
                         <span class="pet-order-desc">${s.descHtml}</span>
+                        <span class="pet-order-meta">\u{1F4CD}${s.placeHtml} \u{1F464}${s.whoHtml}</span>
                       </button>
                     `;
         }).join("")}
@@ -5395,7 +5431,7 @@
         <div class="quiz-stage">
           <div class="guide-bar">
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="\u30CA\u30D3">
-            <div class="guide-text">${done ? "\u{1F31F} \u3055\u3044\u3054\u307E\u3067\u3088\u304F\u304C\u3093\u3070\u3063\u305F\u306D\uFF01\u30B4\u30DF\u306E\u3086\u304F\u3048\u3001\u3070\u3063\u3061\u308A\u3060\u3088\uFF01" : "4\u3082\u3093\u3001\u3088\u304F<ruby>\u8003<rt>\u304B\u3093\u304C</rt></ruby>\u3048\u305F\u306D\uFF01\u3055\u3044\u3054\u306E\u30E1\u30C3\u30BB\u30FC\u30B8\u3092<ruby>\u898B<rt>\u307F</rt></ruby>\u3066\u307F\u3088\u3046\uFF01"}</div>
+            <div class="guide-text">${done ? "\u{1F31F} \u3055\u3044\u3054\u307E\u3067\u3088\u304F\u304C\u3093\u3070\u3063\u305F\u306D\uFF01\u30B4\u30DF\u306E\u3086\u304F\u3048\u3001\u3070\u3063\u3061\u308A\u3060\u3088\uFF01" : `${this.finalQuestions.length}\u3082\u3093\u3001\u3088\u304F<ruby>\u8003<rt>\u304B\u3093\u304C</rt></ruby>\u3048\u305F\u306D\uFF01\u3055\u3044\u3054\u306E\u30E1\u30C3\u30BB\u30FC\u30B8\u3092<ruby>\u898B<rt>\u307F</rt></ruby>\u3066\u307F\u3088\u3046\uFF01`}</div>
           </div>
           <div class="quiz-card">
             <p class="guide-text" style="margin:0; text-align:left; font-size:clamp(16px,2vw,20px);">${FINAL_MESSAGE_HTML}</p>
@@ -5637,6 +5673,7 @@
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="\u30CA\u30D3">
             <div class="guide-text">${this.petPrepMsg || defaultGuide}</div>
             <div class="hud-pill" style="background:#f8f4e3; white-space:nowrap;">${starsHtml} ${this.petPrepSparkleScore}pt</div>
+            ${pp.bottleIndex === 0 && pp.step === 0 ? `<div class="local-first-banner">\u{1F30F} ${LOCAL_FIRST_HTML}</div>` : ""}
           </div>
           <div class="pet-steps-row">
             ${stepLabels.map((s) => {
@@ -5854,6 +5891,7 @@
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="\u30CA\u30D3">
             <div class="guide-text">${this.craneMsg || defaultGuide}</div>
           </div>
+          ${this.craneDelivered === 0 && !cr.heldItem ? `<div class="local-first-banner">\u{1F30F} ${LOCAL_FIRST_HTML}</div>` : ""}
           <div class="crane-steps-strip">
             ${CRANE_PIT_STEPS.map(
         (s, i) => `<span class="crane-step-chip ${i < 2 ? "done-step" : ""}">${s.icon} ${s.titleHtml}</span>`

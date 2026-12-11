@@ -10,6 +10,7 @@ import {
   FINAL_MESSAGE_HTML,
   FINAL_REVIEW_QUESTIONS,
   FOUR_R_PRINCIPLE_HTML,
+  LOCAL_FIRST_HTML,
   LOCAL_RULE_HTML,
   M1_QUESTIONS,
   M2_CRAFT_NOTE,
@@ -19,12 +20,14 @@ import {
   M4_SORT_BINS,
   M4_WHY_QUESTIONS,
   M5_EXHAUST_HTML,
+  M5_BURN_LINK_HTML,
   M5_HEAT_FLOW,
   M5_HEAT_NOTE_HTML,
   M5_INCINERATION_STEPS,
   M5_LANDFILL_CLOSING_HTML,
   M5_LANDFILL_POINTS,
   M5_PET_FLOW,
+  M5_PET_TRANSPORT_NOTE_HTML,
   M5_RECYCLE_OTHERS,
   MISSIONS,
   MUNICIPALITY_NOTICE_HTML,
@@ -609,9 +612,13 @@ class EcoAdventureGame {
   /** ミッション4：前半5品目は PET・缶・紙の3ビン、後半から5ビン */
   private setupM4(): void {
     const firstHalf = buildVariedSortQueue(5, { categories: ['pet', 'metal', 'paper'] });
-    const secondHalf = buildVariedSortQueue(5, {
-      categories: ['pet', 'metal', 'glass', 'paper', 'hazardous'],
-    });
+    const secondHalf = [
+      ...buildVariedSortQueue(4, {
+        categories: ['pet', 'metal', 'glass', 'paper', 'hazardous'],
+      }),
+      // PETボトルとまちがえやすいシャンプーの容器は、必ず出す（「なぜ違うのか」を学ぶため）
+      SORT_ITEMS_CATALOG.shampoo_bottle,
+    ];
     // 「異物・対象外」に入る調べよう品目（localRule）を2件まぜる
     const localItems = this.shuffleCopy([
       SORT_ITEMS_CATALOG.food_tray,
@@ -1197,7 +1204,7 @@ class EcoAdventureGame {
 
     this.uiLayer.innerHTML = `
       ${this.renderTopHud(headerTitle)}
-      ${this.renderHotspots('sorting')}
+      ${done === 0 ? '' : this.renderHotspots('sorting')}
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
           <div class="guide-bar">
@@ -1214,6 +1221,7 @@ class EcoAdventureGame {
               ? `<div class="m3-stage-banner">${m3Stage.descHtml}</div>`
               : ''
           }
+          ${done === 0 ? `<div class="local-first-banner">🌏 ${LOCAL_FIRST_HTML}</div>` : ''}
           <div class="sort-status-strip">
             ${item ? `<div class="sort-item-tag">${item.icon ? item.icon + ' ' : ''}${item.nameHtml}</div>` : ''}
             <div class="combo-gauge-wrap ${isFever ? 'fever' : ''}">
@@ -1265,9 +1273,10 @@ class EcoAdventureGame {
       if (this.m3StageIndex === 2) return 0; // ステージ3は「準備ばっちり！」が進むボタン
       return stage.bins.findIndex((b) => b.categories.includes(item.category));
     }
-    // ミッション4：localRule 品目と危険ごみは「異物・対象外」へ
+    // ミッション4：localRule 品目・危険ごみ・プラスチックの容器は「異物・対象外」へ
+    // （M4のビンにはプラスチック資源のビンが無いため。シャンプーの容器などはPETボトルのビンには入らない）
     const visible = this.visibleM4Bins();
-    if (item.localRule || item.category === 'hazardous') {
+    if (item.localRule || item.category === 'hazardous' || item.category === 'plastic') {
       return visible.findIndex((b) => b.id === 'bin_other');
     }
     return visible.findIndex((b) => b.category === item.category);
@@ -1399,9 +1408,10 @@ class EcoAdventureGame {
       this.renderer.conveyor.combo = 0;
       this.renderer.conveyor.shakeTimer = 0.45;
       const correctLabel = correctBin >= 0 ? this.binLabelFor(missionNum, correctBin) : '';
+      const whyNot = item.pitfallHtml ? `<br>⚠️ なぜちがうの？ ${item.pitfallHtml}` : '';
       this.hintHtml = correctLabel
-        ? `💡 おしい！これは「${correctLabel}」だよ。${item.whyHtml ?? item.hintHtml}`
-        : `💡 ${item.hintHtml}`;
+        ? `💡 おしい！これは「${correctLabel}」だよ。${item.whyHtml ?? item.hintHtml}${whyNot}`
+        : `💡 ${item.hintHtml}${whyNot}`;
       this.renderCurrentScreen();
     }
     this.syncWindowState();
@@ -1601,13 +1611,14 @@ class EcoAdventureGame {
 
     this.uiLayer.innerHTML = `
       ${this.renderTopHud(`🏭 ミッション5：ゴミのゆくえ（${Math.min(this.sortIndex + 1, total)}/${total}）`)}
-      ${this.renderHotspots('processing')}
+      ${this.sortIndex === 0 ? '' : this.renderHotspots('processing')}
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
           <div class="guide-bar">
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${guideMsg}</div>
           </div>
+          ${this.sortIndex === 0 ? `<div class="local-first-banner">🌏 ${LOCAL_FIRST_HTML}</div>` : ''}
           ${item ? `<div class="sort-item-tag">${item.nameHtml}</div>` : ''}
         </div>
 
@@ -1755,6 +1766,7 @@ class EcoAdventureGame {
             .join('')}
         </div>
         <div class="flow-note">🔥 <ruby>燃<rt>も</rt></ruby>やしても、すべてなくなるわけではないよ。<ruby>灰<rt>はい</rt></ruby>などが<ruby>残<rt>のこ</rt></ruby>り、<ruby>適切<rt>てきせつ</rt></ruby>に<ruby>処理<rt>しょり</rt></ruby>され、<ruby>一部<rt>いちぶ</rt></ruby>を<ruby>再利用<rt>さいりよう</rt></ruby>する<ruby>場合<rt>ばあい</rt></ruby>もあるよ。</div>
+        <div class="flow-note">${M5_BURN_LINK_HTML}</div>
         ${
           this.m5BurnRevealed < steps.length
             ? `<button class="btn btn-orange btn-lg" data-action="m5-next-step">つぎの<ruby>工程<rt>こうてい</rt></ruby>へ ➔（${this.m5BurnRevealed}/${steps.length}）</button>`
@@ -1808,10 +1820,11 @@ class EcoAdventureGame {
       const done = placed.length >= M5_PET_FLOW.length;
       return `
         <p class="guide-text" style="margin:0;">ペットボトルがうまれかわるまでの<ruby>順番<rt>じゅんばん</rt></ruby>を、タップしてならべよう！ ${done ? '' : `つぎは「${M5_PET_FLOW[placed.length].titleHtml}」だよ。`}</p>
+        <div class="flow-note">${M5_PET_TRANSPORT_NOTE_HTML}</div>
         <div class="pet-order-placed">
           ${M5_PET_FLOW.map((s, i) => {
             const isPlaced = i < placed.length;
-            return `<div class="pet-order-slot ${isPlaced ? 'filled' : ''}">${isPlaced ? `<span class="pet-order-num">${i + 1}</span>${s.icon} ${s.titleHtml}` : `${i + 1}ばんめ`}</div>`;
+            return `<div class="pet-order-slot ${isPlaced ? 'filled' : ''}">${isPlaced ? `<span class="pet-order-num">${i + 1}</span>${s.icon} ${s.titleHtml}<span class="pet-order-meta">📍${s.placeHtml}</span>` : `${i + 1}ばんめ`}</div>`;
           }).join('')}
         </div>
         ${
@@ -1829,6 +1842,7 @@ class EcoAdventureGame {
                         <span class="pet-order-icon">${s.icon}</span>
                         <span class="pet-order-title">${s.titleHtml}</span>
                         <span class="pet-order-desc">${s.descHtml}</span>
+                        <span class="pet-order-meta">📍${s.placeHtml} 👤${s.whoHtml}</span>
                       </button>
                     `;
                   })
@@ -2193,7 +2207,7 @@ class EcoAdventureGame {
         <div class="quiz-stage">
           <div class="guide-bar">
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
-            <div class="guide-text">${done ? '🌟 さいごまでよくがんばったね！ゴミのゆくえ、ばっちりだよ！' : '4もん、よく<ruby>考<rt>かんが</rt></ruby>えたね！さいごのメッセージを<ruby>見<rt>み</rt></ruby>てみよう！'}</div>
+            <div class="guide-text">${done ? '🌟 さいごまでよくがんばったね！ゴミのゆくえ、ばっちりだよ！' : `${this.finalQuestions.length}もん、よく<ruby>考<rt>かんが</rt></ruby>えたね！さいごのメッセージを<ruby>見<rt>み</rt></ruby>てみよう！`}</div>
           </div>
           <div class="quiz-card">
             <p class="guide-text" style="margin:0; text-align:left; font-size:clamp(16px,2vw,20px);">${FINAL_MESSAGE_HTML}</p>
@@ -2471,6 +2485,7 @@ class EcoAdventureGame {
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${this.petPrepMsg || defaultGuide}</div>
             <div class="hud-pill" style="background:#f8f4e3; white-space:nowrap;">${starsHtml} ${this.petPrepSparkleScore}pt</div>
+            ${pp.bottleIndex === 0 && pp.step === 0 ? `<div class="local-first-banner">🌏 ${LOCAL_FIRST_HTML}</div>` : ''}
           </div>
           <div class="pet-steps-row">
             ${stepLabels
@@ -2714,6 +2729,7 @@ class EcoAdventureGame {
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${this.craneMsg || defaultGuide}</div>
           </div>
+          ${this.craneDelivered === 0 && !cr.heldItem ? `<div class="local-first-banner">🌏 ${LOCAL_FIRST_HTML}</div>` : ''}
           <div class="crane-steps-strip">
             ${CRANE_PIT_STEPS.map(
               (s, i) => `<span class="crane-step-chip ${i < 2 ? 'done-step' : ''}">${s.icon} ${s.titleHtml}</span>`

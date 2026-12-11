@@ -172,6 +172,10 @@ export interface FlowStep {
   titleHtml: string;
   descHtml: string;
   icon: string;
+  /** どこでの工程か（PETのリサイクルで表示する。例：家庭／回収施設／リサイクル工場） */
+  placeHtml?: string;
+  /** だれがする工程か（PETのリサイクルで表示する。例：わたしたち／収集車の人／工場の人） */
+  whoHtml?: string;
 }
 
 /** まちチャレンジの役割 */

@@ -7,6 +7,10 @@ export const MUNICIPALITY_NOTICE_HTML =
 export const LOCAL_RULE_HTML =
   'このゴミは、<ruby>住<rt>す</rt></ruby>んでいる<ruby>市<rt>し</rt></ruby>や<ruby>町<rt>まち</rt></ruby>によって<ruby>出<rt>だ</rt></ruby>し<ruby>方<rt>かた</rt></ruby>がちがうよ。<ruby>市役所<rt>しやくしょ</rt></ruby>のゴミ<ruby>分別表<rt>ぶんべつひょう</rt></ruby>を<ruby>調<rt>しら</rt></ruby>べてみよう！';
 
+/** 分別を扱うミッション・体験の最初に一言で示す地域差の注意（ユーザーの指定文言） */
+export const LOCAL_FIRST_HTML =
+  'ゴミの<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>は、<ruby>住<rt>す</rt></ruby>んでいるまちによってちがうよ。ここでは<ruby>学習用<rt>がくしゅうよう</rt></ruby>の<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>で<ruby>練習<rt>れんしゅう</rt></ruby>しよう！';
+
 /** 分別区分の子ども向け表示名（ruby付きHTML） */
 export const SORT_CATEGORY_LABELS: Record<SortCategory, string> = {
   burnable: 'もやすゴミ',
@@ -302,6 +306,20 @@ export const SORT_ITEMS_CATALOG: Record<string, SortItemDef> = {
     prepHtml: 'キャップとラベルを<ruby>外<rt>はず</rt></ruby>して、<ruby>中<rt>なか</rt></ruby>をすすごう。',
     reasonHtml: '<ruby>飲料用<rt>いんりょうよう</rt></ruby>のペットボトルは、<ruby>識別表示<rt>しきべつひょうじ</rt></ruby>マークを<ruby>確認<rt>かくにん</rt></ruby>して、きれいに<ruby>集<rt>あつ</rt></ruby>めるとリサイクルできるよ。',
     pitfallHtml: 'シャンプーや<ruby>洗剤<rt>せんざい</rt></ruby>の<ruby>容器<rt>ようき</rt></ruby>は、ペットボトルと<ruby>同<rt>おな</rt></ruby>じ<ruby>形<rt>かたち</rt></ruby>でもペットボトルじゃないよ。マークを<ruby>見<rt>み</rt></ruby>てみよう。あぶらがついたものや、とくべつな<ruby>調味料<rt>ちょうみりょう</rt></ruby>の<ruby>容器<rt>ようき</rt></ruby>には<ruby>例外<rt>れいがい</rt></ruby>もあるよ。',
+  },
+
+  // ===== プラスチックの容器（PETボトルとまちがえやすいもの） =====
+  shampoo_bottle: {
+    id: 'shampoo_bottle',
+    nameHtml: 'シャンプーの<ruby>容器<rt>ようき</rt></ruby>',
+    plainName: 'シャンプーの容器',
+    spriteKey: 'shampoo_bottle',
+    category: 'plastic',
+    hintHtml: '🧴 シャンプーなどの<ruby>容器<rt>ようき</rt></ruby>は、<ruby>飲料用<rt>いんりょうよう</rt></ruby>のペットボトルとはべつのものだよ。',
+    whyHtml: 'シャンプーや<ruby>洗剤<rt>せんざい</rt></ruby>の<ruby>容器<rt>ようき</rt></ruby>は、プラスチックの<ruby>容器包装<rt>ようきほうそう</rt></ruby>の<ruby>仲間<rt>なかま</rt></ruby>だよ。<ruby>飲料用<rt>いんりょうよう</rt></ruby>のペットボトルとは<ruby>別<rt>べつ</rt></ruby>に<ruby>集<rt>あつ</rt></ruby>めるんだ。',
+    prepHtml: '<ruby>中身<rt>なかみ</rt></ruby>を<ruby>使<rt>つか</rt></ruby>いきって、<ruby>中<rt>なか</rt></ruby>をかるくすすごう。',
+    reasonHtml: 'プラスチックの<ruby>容器<rt>ようき</rt></ruby>は、ペットボトルとは<ruby>素材<rt>そざい</rt></ruby>やリサイクルの<ruby>方法<rt>ほうほう</rt></ruby>が<ruby>違<rt>ちが</rt></ruby>うよ。',
+    pitfallHtml: '<ruby>形<rt>かたち</rt></ruby>はにているけれど、<ruby>飲<rt>の</rt></ruby>み<ruby>物<rt>もの</rt></ruby>のペットボトルとは<ruby>素材<rt>そざい</rt></ruby>や<ruby>用途<rt>ようと</rt></ruby>が<ruby>違<rt>ちが</rt></ruby>うよ。<ruby>識別<rt>しきべつ</rt></ruby>マークを<ruby>見<rt>み</rt></ruby>てみよう！',
   },
 
   // ===== 缶などの金属資源 =====
@@ -1346,16 +1364,25 @@ export const M5_EXHAUST_HTML =
   'ゴミを<ruby>燃<rt>も</rt></ruby>やすと、けむりやガスが<ruby>発生<rt>はっせい</rt></ruby>するよ。<ruby>施設<rt>しせつ</rt></ruby>では、<ruby>薬品<rt>やくひん</rt></ruby>やろ過などを使った<ruby>設備<rt>せつび</rt></ruby>で、けむりに<ruby>含<rt>ふく</rt></ruby>まれるよごれなどを<ruby>取<rt>と</rt></ruby>りのぞいているんだ。';
 
 // ---------- ミッション5：PETボトルのリサイクル（並べ替え用・8段階） ----------
+// 「場所」と「だれが」を各工程に付け、2つの「運ぶ」（回収する／リサイクル工場へ）を区別できるようにする
 export const M5_PET_FLOW: FlowStep[] = [
-  { id: 'pet_sort', titleHtml: '<ruby>分別<rt>ぶんべつ</rt></ruby>する', descHtml: 'キャップとラベルを<ruby>外<rt>はず</rt></ruby>して、<ruby>中<rt>なか</rt></ruby>をすすいで<ruby>出<rt>だ</rt></ruby>すよ。', icon: '🧴' },
-  { id: 'pet_collect', titleHtml: '<ruby>回収<rt>かいしゅう</rt></ruby>する', descHtml: '<ruby>収集車<rt>しゅうしゅうしゃ</rt></ruby>が、ペットボトルを<ruby>集<rt>あつ</rt></ruby>めて<ruby>運<rt>はこ</rt></ruby>ぶよ。', icon: '🚛' },
-  { id: 'pet_remove', titleHtml: '<ruby>異物<rt>いぶつ</rt></ruby>を<ruby>取<rt>と</rt></ruby>りのぞく', descHtml: 'ペットボトルじゃないものや、よごれたものを<ruby>取<rt>と</rt></ruby>りのぞくよ。', icon: '🔍' },
-  { id: 'pet_press', titleHtml: '<ruby>圧縮<rt>あっしゅく</rt></ruby>する', descHtml: 'ペットボトルをぎゅっと<ruby>圧縮<rt>あっしゅく</rt></ruby>して、ベール（かたまり）にするよ。', icon: '🗜️' },
-  { id: 'pet_factory', titleHtml: 'リサイクル<ruby>工場<rt>こうじょう</rt></ruby>へ', descHtml: 'ベールを、リサイクル<ruby>工場<rt>こうじょう</rt></ruby>へ<ruby>運<rt>はこ</rt></ruby>ぶよ。', icon: '🏭' },
-  { id: 'pet_wash', titleHtml: '<ruby>選別<rt>せんべつ</rt></ruby>・<ruby>洗浄<rt>せんじょう</rt></ruby>', descHtml: '<ruby>工場<rt>こうじょう</rt></ruby>で、もう<ruby>一度<rt>いちど</rt></ruby>えらんで、きれいに<ruby>洗<rt>あら</rt></ruby>うよ。', icon: '🫧' },
-  { id: 'pet_flake', titleHtml: 'こまかくくだいてフレークなどの<ruby>原料<rt>げんりょう</rt></ruby>にする', descHtml: 'ペットボトルをこまかくくだいて、フレークなどの<ruby>原料<rt>げんりょう</rt></ruby>にするよ。', icon: '✨' },
-  { id: 'pet_new', titleHtml: '<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にする', descHtml: '<ruby>原料<rt>げんりょう</rt></ruby>から、あたらしいボトルや<ruby>服<rt>ふく</rt></ruby>などがつくられるよ。', icon: '👕' },
+  { id: 'pet_sort', titleHtml: '<ruby>分別<rt>ぶんべつ</rt></ruby>する', descHtml: 'キャップとラベルを<ruby>外<rt>はず</rt></ruby>して、<ruby>中<rt>なか</rt></ruby>をすすいで<ruby>出<rt>だ</rt></ruby>すよ。', icon: '🧴', placeHtml: '🏠 <ruby>家庭<rt>かてい</rt></ruby>', whoHtml: 'わたしたち' },
+  { id: 'pet_collect', titleHtml: '<ruby>回収<rt>かいしゅう</rt></ruby>する', descHtml: '<ruby>収集車<rt>しゅうしゅうしゃ</rt></ruby>が、ペットボトルを<ruby>集<rt>あつ</rt></ruby>めて<ruby>運<rt>はこ</rt></ruby>ぶよ。', icon: '🚛', placeHtml: 'まち → <ruby>回収施設<rt>かいしゅうしせつ</rt></ruby>', whoHtml: '<ruby>収集車<rt>しゅうしゅうしゃ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
+  { id: 'pet_remove', titleHtml: '<ruby>異物<rt>いぶつ</rt></ruby>を<ruby>取<rt>と</rt></ruby>りのぞく', descHtml: 'ペットボトルじゃないものや、よごれたものを<ruby>取<rt>と</rt></ruby>りのぞくよ。', icon: '🔍', placeHtml: '<ruby>回収施設<rt>かいしゅうしせつ</rt></ruby>', whoHtml: '<ruby>施設<rt>しせつ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
+  { id: 'pet_press', titleHtml: '<ruby>圧縮<rt>あっしゅく</rt></ruby>する', descHtml: 'ペットボトルをぎゅっと<ruby>圧縮<rt>あっしゅく</rt></ruby>して、ベール（かたまり）にするよ。', icon: '🗜️', placeHtml: '<ruby>回収施設<rt>かいしゅうしせつ</rt></ruby>', whoHtml: '<ruby>施設<rt>しせつ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
+  { id: 'pet_factory', titleHtml: 'リサイクル<ruby>工場<rt>こうじょう</rt></ruby>へ', descHtml: 'ベールを、リサイクル<ruby>工場<rt>こうじょう</rt></ruby>へ<ruby>運<rt>はこ</rt></ruby>ぶよ。', icon: '🏭', placeHtml: '<ruby>回収施設<rt>かいしゅうしせつ</rt></ruby> → リサイクル<ruby>工場<rt>こうじょう</rt></ruby>', whoHtml: '<ruby>収集車<rt>しゅうしゅうしゃ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
+  { id: 'pet_wash', titleHtml: '<ruby>選別<rt>せんべつ</rt></ruby>・<ruby>洗浄<rt>せんじょう</rt></ruby>', descHtml: '<ruby>工場<rt>こうじょう</rt></ruby>で、もう<ruby>一度<rt>いちど</rt></ruby>えらんで、きれいに<ruby>洗<rt>あら</rt></ruby>うよ。', icon: '🫧', placeHtml: 'リサイクル<ruby>工場<rt>こうじょう</rt></ruby>', whoHtml: '<ruby>工場<rt>こうじょう</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
+  { id: 'pet_flake', titleHtml: 'こまかくくだいてフレークなどの<ruby>原料<rt>げんりょう</rt></ruby>にする', descHtml: 'ペットボトルをこまかくくだいて、フレークなどの<ruby>原料<rt>げんりょう</rt></ruby>にするよ。', icon: '✨', placeHtml: 'リサイクル<ruby>工場<rt>こうじょう</rt></ruby>', whoHtml: '<ruby>工場<rt>こうじょう</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
+  { id: 'pet_new', titleHtml: '<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>にする', descHtml: '<ruby>原料<rt>げんりょう</rt></ruby>から、あたらしいボトルや<ruby>服<rt>ふく</rt></ruby>などがつくられるよ。', icon: '👕', placeHtml: 'リサイクル<ruby>工場<rt>こうじょう</rt></ruby>', whoHtml: '<ruby>工場<rt>こうじょう</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>' },
 ];
+
+/** PETの2つの「運ぶ」の区別（「回収する」と「リサイクル工場へ」は別の段階） */
+export const M5_PET_TRANSPORT_NOTE_HTML =
+  '🚛 「<ruby>回収<rt>かいしゅう</rt></ruby>する」は<ruby>家庭<rt>かてい</rt></ruby>→<ruby>回収施設<rt>かいしゅうしせつ</rt></ruby>へ、「リサイクル<ruby>工場<rt>こうじょう</rt></ruby>へ」は<ruby>回収施設<rt>かいしゅうしせつ</rt></ruby>→<ruby>工場<rt>こうじょう</rt></ruby>へ。<ruby>運<rt>はこ</rt></ruby>ぶものと<ruby>行<rt>い</rt></ruby>き<ruby>先<rt>さき</rt></ruby>がちがうよ。';
+
+/** 焼却の3点（灰・排ガス・熱）をつなげて示す一文（「燃やしたら全部なくなる」の誤解を防ぐ） */
+export const M5_BURN_LINK_HTML =
+  '🔥→♨️→🌫️→⛰️ <ruby>燃<rt>も</rt></ruby>やした<ruby>熱<rt>ねつ</rt></ruby>は、<ruby>施設<rt>しせつ</rt></ruby>によっては<ruby>電気<rt>でんき</rt></ruby>やおゆに、けむりはきれいにしてから<ruby>煙突<rt>えんとつ</rt></ruby>へ、<ruby>残<rt>のこ</rt></ruby>った<ruby>灰<rt>はい</rt></ruby>は<ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby>へ。<ruby>燃<rt>も</rt></ruby>やしても、すべてなくなるわけではないよ。';
 
 // ---------- ミッション5：ほかの資源のリサイクル ----------
 export const M5_RECYCLE_OTHERS: FlowStep[] = [
@@ -1478,6 +1505,16 @@ export const FINAL_REVIEW_QUESTIONS: FinalReviewQuestion[] = [
       { id: 'c', labelHtml: 'ゴミを<ruby>分<rt>わ</rt></ruby>けずに、ぜんぶおなじ<ruby>袋<rt>ふくろ</rt></ruby>に<ruby>入<rt>い</rt></ruby>れる', isCorrect: false },
     ],
     explainHtml: 'マイバッグやつめかえ、たべ<ruby>残<rt>のこ</rt></ruby>しを<ruby>減<rt>へ</rt></ruby>らすこと、ものをながく<ruby>使<rt>つか</rt></ruby>うことは、きょうからできる<ruby>工夫<rt>くふう</rt></ruby>だよ。',
+  },
+  {
+    id: 'final_ash',
+    questionHtml: 'ゴミを<ruby>燃<rt>も</rt></ruby>やしたあとにも<ruby>灰<rt>はい</rt></ruby>が<ruby>残<rt>のこ</rt></ruby>るのはなぜ？ だから、わたしたちにはどんな<ruby>工夫<rt>くふう</rt></ruby>ができるかな？',
+    choices: [
+      { id: 'a', labelHtml: '<ruby>燃<rt>も</rt></ruby>やしても<ruby>灰<rt>はい</rt></ruby>などが<ruby>残<rt>のこ</rt></ruby>るから、ゴミそのものを<ruby>減<rt>へ</rt></ruby>らす<ruby>工夫<rt>くふう</rt></ruby>（リデュース・リフューズ）が<ruby>大切<rt>たいせつ</rt></ruby>だよ', isCorrect: true },
+      { id: 'b', labelHtml: '<ruby>燃<rt>も</rt></ruby>やせば<ruby>灰<rt>はい</rt></ruby>もなくなるから、たくさん<ruby>燃<rt>も</rt></ruby>やせばいい', isCorrect: false },
+      { id: 'c', labelHtml: '<ruby>灰<rt>はい</rt></ruby>が<ruby>残<rt>のこ</rt></ruby>るのは、<ruby>燃<rt>も</rt></ruby>やし<ruby>方<rt>かた</rt></ruby>が<ruby>悪<rt>わる</rt></ruby>いから', isCorrect: false },
+    ],
+    explainHtml: 'ゴミを<ruby>燃<rt>も</rt></ruby>やしても、<ruby>灰<rt>はい</rt></ruby>などが<ruby>残<rt>のこ</rt></ruby>るよ。だから、はじめからゴミを<ruby>出<rt>だ</rt></ruby>さない<ruby>工夫<rt>くふう</rt></ruby>（マイバッグ・つめかえ・たべ<ruby>残<rt>のこ</rt></ruby>しを<ruby>減<rt>へ</rt></ruby>らす・ものをながく<ruby>使<rt>つか</rt></ruby>う）が<ruby>大切<rt>たいせつ</rt></ruby>なんだ。4Rのはじめの<ruby>一歩<rt>いっぽ</rt></ruby>と、<ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby>の<ruby>学習<rt>がくしゅう</rt></ruby>がつながっているね！',
   },
 ];
 
