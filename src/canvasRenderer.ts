@@ -845,6 +845,9 @@ export class CanvasRenderer {
       case 'mission5':
       case 'minigame_crane':
         return 'processing';
+      case 'town_challenge':
+      case 'final_review':
+        return 'facility';
     }
   }
 

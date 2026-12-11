@@ -3,21 +3,56 @@ import { CanvasRenderer, CranePitItem } from './canvasRenderer';
 import {
   CARDS_4R,
   CRAFT_IDEAS,
+  CRANE_MIX_REASON_HTML,
+  CRANE_PIT_STEPS,
   ECO_QUIZ_QUESTIONS,
   FACILITY_HOTSPOTS,
+  FINAL_MESSAGE_HTML,
+  FINAL_REVIEW_QUESTIONS,
   FOUR_R_PRINCIPLE_HTML,
+  LOCAL_RULE_HTML,
+  M1_QUESTIONS,
+  M2_CRAFT_NOTE,
+  M2_JUDGE_QUESTIONS,
+  M2_REUSE_EXAMPLES,
+  M3_STAGES,
+  M4_SORT_BINS,
   M4_WHY_QUESTIONS,
+  M5_EXHAUST_HTML,
+  M5_HEAT_FLOW,
+  M5_HEAT_NOTE_HTML,
+  M5_INCINERATION_STEPS,
+  M5_LANDFILL_CLOSING_HTML,
+  M5_LANDFILL_POINTS,
+  M5_PET_FLOW,
+  M5_RECYCLE_OTHERS,
   MISSIONS,
   MUNICIPALITY_NOTICE_HTML,
   NAVI_CLEAR_LINES,
   NAVI_GUIDES,
   NAVI_NAMES,
   NAVI_PATHS,
+  SORT_ITEMS_CATALOG,
   SPRITE_PATHS,
+  TOWN_ROLES,
+  TOWN_SCENES,
+  TOWN_SUMMARY_HTML,
   buildVariedSortQueue,
 } from './data';
 import { loadProgress, saveProgress } from './platform';
-import { CardId, GameStateSnapshot, MissionId, NaviId, ScreenId, SortCategory, SortItemDef, WhyQuestion } from './types';
+import {
+  CardId,
+  EcoQuizQuestion,
+  FinalReviewQuestion,
+  GameStateSnapshot,
+  M1Question,
+  M2JudgeQuestion,
+  MissionId,
+  NaviId,
+  ScreenId,
+  SortItemDef,
+  WhyQuestion,
+} from './types';
 
 class EcoAdventureGame {
   private uiLayer: HTMLElement;
@@ -34,15 +69,32 @@ class EcoAdventureGame {
   private craneCleared = false;
   private ecoQuizCleared = false;
   private ecoQuizBestScore = 0;
+  private townCleared = false;
+  private finalCleared = false;
+  private ecoQuizFieldScores: Record<string, number> = {};
+  // こんかいのプレイでの分野ごとの正解数（クリアモーダルに表示する用。累計とは別）
+  private quizFieldScoresThisRun: Record<string, number> = {};
+  private m5PetOrderCleared = false;
 
   // Active mission state
-  private m1Step = 0; // 0: bag, 1: shampoo
+  // Mission 1: M1_QUESTIONS からランダムに 3〜4問（3択クイズ）
+  private m1Questions: M1Question[] = [];
+  private m1Index = 0;
   private m1Feedback = '';
   private m1Resolved = false;
+  private m1Cards = new Set<CardId>();
+  private m1TriedWrong = new Set<string>();
 
+  // Mission 2: 3場面 → リユースの例 → 判断問題3問
+  private m2Phase: 'scene' | 'examples' | 'judge' = 'scene';
   private m2Step = 0; // 0: glass jar, 1: cardboard box, 2: usable shirt
   private m2Transformed = false;
   private m2Feedback = '';
+  private m2JudgeQuestions: M2JudgeQuestion[] = [];
+  private m2JudgeIndex = 0;
+  private m2JudgeResolved = false;
+  private m2JudgeFeedback = '';
+  private m2JudgeTriedWrong = new Set<string>();
 
   private sortQueue: SortItemDef[] = [];
   private sortIndex = 0;
@@ -64,26 +116,38 @@ class EcoAdventureGame {
   private petPrepStars = 0;
   private petPrepSparkleScore = 0;
 
-  // Mini-game B: Crane catch
-  private craneCaughtCount = 0;
-  private craneTotal = 5;
-  private craneMsg = '';
-  private craneHint = '';
-
-  // Save loading guard: persist() stays off until the save has loaded
-  // (so a timed-out Pillowfort read can never overwrite a real save
-  // with the initial empty state).
-  private saveReady = false;
-
-  // Mission 5: 'sorting' = 6品目の仕分け / 'after' = 処理のその先の学習画面
-  private m5Phase: 'sorting' | 'after' = 'sorting';
+  // Mission 3: 段階学習（M3_STAGES の3段階）
+  private m3StageIndex = 0;
+  private m3StageIntro = '';
 
   // Mission 4: 「どうして？」ミニ問題（シャッフル済み・重複なし）
   private m4WhyPool: WhyQuestion[] = [];
   private m4WhyIndex = 0;
   private blockingModalOpen = false;
 
-  // Mini-game C: Eco Quiz
+  // Mission 5: 'sorting' = 6品目の仕分け / 'after' = 処理のその先の学習画面
+  private m5Phase: 'sorting' | 'after' = 'sorting';
+  private m5AfterTab: 'burn' | 'heat' | 'exhaust' | 'pet' | 'others' | 'landfill' = 'burn';
+  private m5BurnRevealed = 1;
+  private m5HeatRevealed = 1;
+  private m5VisitedTabs = new Set<string>(['burn']);
+  // PET並べ替え：シャッフル済みのカード id と、正しい順に置けた id
+  private m5PetOrder: string[] = [];
+  private m5PetPlaced: string[] = [];
+  private m5PetWrongId: string | null = null;
+
+  // Mini-game B: クレーン体験（ごみピット）
+  // 1ラウンド＝つかむ→まぜる→焼却炉へ送る。3ラウンドでクリア。
+  private craneRoundsTotal = 3;
+  private craneRound = 0;
+  private craneMixed = false;
+  private craneDelivered = 0;
+  private craneMsg = '';
+  private craneHint = '';
+
+  // Mini-game C: Eco Quiz（20問から分野バランスよく10問）
+  private quizQuestions: EcoQuizQuestion[] = [];
+  private quizTotal = 0;
   private quizIndex = 0;
   private quizResolved = false;
   private quizFeedback = '';
@@ -91,6 +155,24 @@ class EcoAdventureGame {
   private quizHadWrongOnCurrent = false;
   private quizStreak = 0;
   private quizTriedWrong = new Set<string>();
+
+  // まちチャレンジ / 最終まとめ
+  private townPhase: 'roles' | 'scenes' | 'summary' | 'done' = 'roles';
+  private townIndex = 0;
+  private townResolved = false;
+  private townFeedback = '';
+  private townTriedWrong = new Set<string>();
+  private finalQuestions: FinalReviewQuestion[] = [];
+  private finalIndex = 0;
+  private finalResolved = false;
+  private finalFeedback = '';
+  private finalTriedWrong = new Set<string>();
+  private finalPhase: 'questions' | 'message' | 'done' = 'questions';
+
+  // Save loading guard: persist() stays off until the save has loaded
+  // (so a timed-out Pillowfort read can never overwrite a real save
+  // with the initial empty state).
+  private saveReady = false;
 
   private lastFrameTime = 0;
   private paused = false;
@@ -152,6 +234,10 @@ class EcoAdventureGame {
     this.craneCleared = saved.craneCleared;
     this.ecoQuizCleared = saved.ecoQuizCleared;
     this.ecoQuizBestScore = saved.ecoQuizBestScore ?? 0;
+    this.townCleared = saved.townCleared;
+    this.finalCleared = saved.finalCleared;
+    this.ecoQuizFieldScores = { ...(saved.ecoQuizFieldScores ?? {}) };
+    this.m5PetOrderCleared = saved.m5PetOrderCleared ?? false;
     this.audio.setMuted(saved.muted);
     if (this.cards.size === 4) {
       this.all4RCelebrated = true;
@@ -199,6 +285,10 @@ class EcoAdventureGame {
       ecoQuizCleared: this.ecoQuizCleared,
       ecoQuizBestScore: this.ecoQuizBestScore,
       muted: this.audio.isMuted(),
+      townCleared: this.townCleared,
+      finalCleared: this.finalCleared,
+      ecoQuizFieldScores: { ...this.ecoQuizFieldScores },
+      m5PetOrderCleared: this.m5PetOrderCleared,
     });
     this.syncWindowState();
   }
@@ -222,7 +312,7 @@ class EcoAdventureGame {
       sortedCount: this.sortedTotal,
       ecoQuizCleared: this.ecoQuizCleared,
       quizIndex: this.quizIndex,
-      quizTotal: ECO_QUIZ_QUESTIONS.length,
+      quizTotal: this.quizTotal || ECO_QUIZ_QUESTIONS.length,
       player: { x: 0.5, y: 0.5 },
     };
   }
@@ -312,16 +402,43 @@ class EcoAdventureGame {
       this.audio.playClick();
       this.goToScreen('hub');
     } else if (this.screen === 'mission3' || this.screen === 'mission4') {
-      if (e.key === 'ArrowLeft' || e.key === '1') {
-        this.handleSortChoice('resource');
-      } else if (e.key === 'ArrowRight' || e.key === '2') {
-        this.handleSortChoice('burnable');
+      // 数字キーで表示中のビンを選ぶ（左から1,2,3…）
+      const binBtns = Array.from(this.uiLayer.querySelectorAll<HTMLElement>('[data-sort]'));
+      const num = Number(e.key);
+      if (num >= 1 && num <= binBtns.length) {
+        this.handleSortChoice(num - 1);
+      } else if (e.key === 'ArrowLeft') {
+        this.handleSortChoice(0);
+      } else if (e.key === 'ArrowRight') {
+        this.handleSortChoice(binBtns.length - 1);
       }
     } else if (this.screen === 'mission5') {
       if (e.key === 'ArrowLeft' || e.key === '1') {
         this.handleProcessChoice('burnable');
       } else if (e.key === 'ArrowRight' || e.key === '2') {
         this.handleProcessChoice('resource');
+      }
+    } else if (this.screen === 'mission1') {
+      const keyMap: Record<string, string> = { '1': 'a', a: 'a', A: 'a', '2': 'b', b: 'b', B: 'b', '3': 'c', c: 'c', C: 'c' };
+      const choiceId = keyMap[e.key];
+      if (choiceId && !this.m1Resolved) {
+        const btn = this.uiLayer.querySelector<HTMLElement>(`[data-m1-choice="${choiceId}"]`);
+        if (btn) this.handleMission1Choice(choiceId, btn);
+      } else if (this.m1Resolved && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        this.advanceMission1();
+      }
+    } else if (this.screen === 'mission2') {
+      if (this.m2Phase === 'judge') {
+        const keyMap: Record<string, string> = { '1': 'a', a: 'a', A: 'a', '2': 'b', b: 'b', B: 'b', '3': 'c', c: 'c', C: 'c' };
+        const choiceId = keyMap[e.key];
+        if (choiceId && !this.m2JudgeResolved) {
+          const btn = this.uiLayer.querySelector<HTMLElement>(`[data-m2-judge="${choiceId}"]`);
+          if (btn) this.handleM2JudgeChoice(choiceId, btn);
+        } else if (this.m2JudgeResolved && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          this.advanceM2Judge();
+        }
       }
     } else if (this.screen === 'minigame_pet' && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
@@ -331,10 +448,10 @@ class EcoAdventureGame {
         e.preventDefault();
         this.triggerCraneDrop();
       } else if (this.renderer.crane.phase === 'choose') {
-        if (e.key === 'ArrowLeft' || e.key === '1') {
-          this.handleCraneChuteChoice('burnable');
-        } else if (e.key === 'ArrowRight' || e.key === '2') {
-          this.handleCraneChuteChoice('resource');
+        if (e.key === '1') {
+          this.handleCraneAction('mix');
+        } else if (e.key === '2') {
+          this.handleCraneAction('furnace');
         }
       }
     } else if (this.screen === 'eco_quiz') {
@@ -351,6 +468,30 @@ class EcoAdventureGame {
           }
         }
       }
+    } else if (this.screen === 'town_challenge') {
+      if (this.townPhase === 'scenes') {
+        const keyMap: Record<string, string> = { '1': 'a', a: 'a', A: 'a', '2': 'b', b: 'b', B: 'b', '3': 'c', c: 'c', C: 'c' };
+        const choiceId = keyMap[e.key];
+        if (choiceId && !this.townResolved) {
+          const btn = this.uiLayer.querySelector<HTMLElement>(`[data-town-choice="${choiceId}"]`);
+          if (btn) this.handleTownChoice(choiceId, btn);
+        } else if (this.townResolved && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          this.advanceTownScene();
+        }
+      }
+    } else if (this.screen === 'final_review') {
+      if (this.finalPhase === 'questions') {
+        const keyMap: Record<string, string> = { '1': 'a', a: 'a', A: 'a', '2': 'b', b: 'b', B: 'b', '3': 'c', c: 'c', C: 'c' };
+        const choiceId = keyMap[e.key];
+        if (choiceId && !this.finalResolved) {
+          const btn = this.uiLayer.querySelector<HTMLElement>(`[data-final-choice="${choiceId}"]`);
+          if (btn) this.handleFinalChoice(choiceId, btn);
+        } else if (this.finalResolved && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          this.advanceFinalReview();
+        }
+      }
     }
   };
 
@@ -363,29 +504,65 @@ class EcoAdventureGame {
     this.renderer.setScreen(next);
 
     if (next === 'mission1') {
-      this.m1Step = 0;
+      // M1_QUESTIONS 5問からランダムに 3〜4問
+      const count = 3 + Math.floor(Math.random() * 2);
+      this.m1Questions = this.shuffleCopy(M1_QUESTIONS).slice(0, count);
+      this.m1Index = 0;
       this.m1Resolved = false;
       this.m1Feedback = '';
+      this.m1Cards.clear();
+      this.m1TriedWrong.clear();
     } else if (next === 'mission2') {
+      this.m2Phase = 'scene';
       this.m2Step = 0;
       this.m2Transformed = false;
       this.m2Feedback = '';
+      this.m2JudgeQuestions = [];
+      this.m2JudgeIndex = 0;
+      this.m2JudgeResolved = false;
+      this.m2JudgeFeedback = '';
+      this.m2JudgeTriedWrong.clear();
     } else if (next === 'mission3') {
-      this.setupSortingMission(buildVariedSortQueue(6, { includePet: true }), 'sort');
+      this.m3StageIndex = 0;
+      this.m3StageIntro = 'まずは、おおまかに3つに分けよう！';
+      this.setupM3Stage(0);
     } else if (next === 'mission4') {
       // 「どうして？」ミニ問題をシャッフル（1回の挑戦中に重複しない）
       this.m4WhyPool = this.shuffleCopy(M4_WHY_QUESTIONS);
       this.m4WhyIndex = 0;
-      this.setupSortingMission(buildVariedSortQueue(10), 'sort');
+      this.setupM4();
     } else if (next === 'mission5') {
       this.m5Phase = 'sorting';
-      this.setupSortingMission(buildVariedSortQueue(6), 'process');
+      this.m5AfterTab = 'burn';
+      this.m5BurnRevealed = 1;
+      this.m5HeatRevealed = 1;
+      this.m5VisitedTabs = new Set(['burn']);
+      this.m5PetOrder = [];
+      this.m5PetPlaced = [];
+      this.m5PetWrongId = null;
+      this.setupSortingMission(
+        buildVariedSortQueue(6, { categories: ['burnable', 'pet', 'metal', 'glass', 'paper'] }),
+        'process'
+      );
     } else if (next === 'minigame_pet') {
       this.setupPetPrepMiniGame();
     } else if (next === 'minigame_crane') {
       this.setupCraneMiniGame();
     } else if (next === 'eco_quiz') {
       this.setupEcoQuiz();
+    } else if (next === 'town_challenge') {
+      this.townPhase = 'roles';
+      this.townIndex = 0;
+      this.townResolved = false;
+      this.townFeedback = '';
+      this.townTriedWrong.clear();
+    } else if (next === 'final_review') {
+      this.finalQuestions = this.shuffleCopy(FINAL_REVIEW_QUESTIONS);
+      this.finalIndex = 0;
+      this.finalResolved = false;
+      this.finalFeedback = '';
+      this.finalTriedWrong.clear();
+      this.finalPhase = 'questions';
     } else if (next === 'goal') {
       this.audio.playFanfare();
       this.renderer.spawnConfettiBurst(60);
@@ -414,6 +591,35 @@ class EcoAdventureGame {
     this.renderer.conveyor.stopPauseTimer = 0;
     this.renderer.conveyor.stopperBounce = 0;
     this.renderer.conveyor.itemEnterProgress = 0;
+  }
+
+  /** ミッション3：M3_STAGES の段階ごとにキューを作る */
+  private setupM3Stage(stageIndex: number): void {
+    const stage = M3_STAGES[stageIndex];
+    if (!stage) return;
+    const includeLocalRule = stageIndex === 0;
+    const queue = buildVariedSortQueue(6, {
+      includePet: true,
+      categories: stage.itemCategories,
+      includeLocalRule,
+    });
+    this.setupSortingMission(queue, 'sort');
+  }
+
+  /** ミッション4：前半5品目は PET・缶・紙の3ビン、後半から5ビン */
+  private setupM4(): void {
+    const firstHalf = buildVariedSortQueue(5, { categories: ['pet', 'metal', 'paper'] });
+    const secondHalf = buildVariedSortQueue(5, {
+      categories: ['pet', 'metal', 'glass', 'paper', 'hazardous'],
+    });
+    // 「異物・対象外」に入る調べよう品目（localRule）を2件まぜる
+    const localItems = this.shuffleCopy([
+      SORT_ITEMS_CATALOG.food_tray,
+      SORT_ITEMS_CATALOG.snack_wrapper,
+      SORT_ITEMS_CATALOG.old_cloth,
+    ]).slice(0, 2);
+    const queue = [...firstHalf, ...this.shuffleCopy([...secondHalf, ...localItems])];
+    this.setupSortingMission(queue, 'sort');
   }
 
   // ---------- TOP HUD ----------
@@ -501,6 +707,12 @@ class EcoAdventureGame {
       case 'eco_quiz':
         this.renderEcoQuiz();
         break;
+      case 'town_challenge':
+        this.renderTownChallenge();
+        break;
+      case 'final_review':
+        this.renderFinalReview();
+        break;
       case 'goal':
         this.renderGoal();
         break;
@@ -586,7 +798,13 @@ class EcoAdventureGame {
               🪝 ごみクレーン キャッチ${this.craneCleared ? ' ⭐' : ''}
             </button>
             <button class="extra-chip-btn quiz-chip ${this.ecoQuizCleared ? 'cleared-chip' : 'featured-quiz-chip'}" data-action="go-eco-quiz">
-              ❓ エコクイズ <span class="quiz-chip-tag">${this.ecoQuizCleared ? '💮 マスター' : `全${ECO_QUIZ_QUESTIONS.length}もん`}</span>
+              ❓ エコクイズ <span class="quiz-chip-tag">${this.ecoQuizCleared ? '💮 マスター' : '10もんにちょうせん'}</span>
+            </button>
+            <button class="extra-chip-btn ${this.townCleared ? 'cleared-chip' : ''}" data-action="go-town">
+              🏘️ みんなで守る まちのごみ処理${this.townCleared ? ' ⭐' : ''}
+            </button>
+            <button class="extra-chip-btn ${this.finalCleared ? 'cleared-chip' : ''}" data-action="go-final">
+              🌟 ナビからの最後のたしかめ！${this.finalCleared ? ' ⭐' : ''}
             </button>
             <button class="extra-chip-btn craft-chip" data-action="open-crafts">
               ✂️ おうち<ruby>工作<rt>こうさく</rt></ruby>ずかん（${CRAFT_IDEAS.length}こ）
@@ -600,105 +818,115 @@ class EcoAdventureGame {
 
   // ---------- MISSION 1: REFUSE & REDUCE ----------
   private renderMission1(): void {
-    const isStep1 = this.m1Step === 0;
-    const promptHtml = isStep1
-      ? '🛒 お<ruby>店<rt>みせ</rt></ruby>でお<ruby>買<rt>か</rt></ruby>い<ruby>物<rt>もの</rt></ruby>！<ruby>店員<rt>てんいん</rt></ruby>さんに「レジ<ruby>袋<rt>ぶくろ</rt></ruby>はいりますか？」ときかれたよ。ゴミを<ruby>減<rt>へ</rt></ruby>らすにはどっちをえらぶ？'
-      : '🧴 シャンプーがなくなったよ！<ruby>容器<rt>ようき</rt></ruby>のゴミを<ruby>減<rt>へ</rt></ruby>らすには、どっちをえらぶといいかな？';
+    const q = this.m1Questions[this.m1Index];
+    const total = this.m1Questions.length;
+    if (!q) return;
 
-    const leftCard = isStep1
-      ? {
-          id: 'correct',
-          sprite: SPRITE_PATHS.mybag,
-          label: 'マイバッグを<ruby>使<rt>つか</rt></ruby>う',
-          desc: '「レジ<ruby>袋<rt>ぶくろ</rt></ruby>はいりません！」と<ruby>断<rt>ことわ</rt></ruby>る',
-        }
-      : {
-          id: 'correct',
-          sprite: SPRITE_PATHS.refill,
-          label: 'つめかえ<ruby>用<rt>よう</rt></ruby>をえらぶ',
-          desc: 'いまのボトルに<ruby>入<rt>い</rt></ruby>れかえてゴミを<ruby>減<rt>へ</rt></ruby>らす',
-        };
-
-    const rightCard = isStep1
-      ? {
-          id: 'wrong',
-          sprite: SPRITE_PATHS.plastic_bag,
-          label: 'レジ<ruby>袋<rt>ぶくろ</rt></ruby>をもらう',
-          desc: 'あたらしいレジ<ruby>袋<rt>ぶくろ</rt></ruby>をうけとる',
-        }
-      : {
-          id: 'wrong',
-          sprite: SPRITE_PATHS.shampoo_bottle,
-          label: '<ruby>新<rt>あたら</rt></ruby>しい<ruby>容器入<rt>ようきい</rt></ruby>り',
-          desc: 'おおきなプラスチックボトルごと<ruby>買<rt>か</rt></ruby>う',
-        };
-
-    const cards = isStep1 ? [leftCard, rightCard] : [rightCard, leftCard];
+    const guideMsg =
+      this.m1Feedback || 'ゴミをへらす工夫をえらんでみよう！ どうしてだと思う？';
 
     this.uiLayer.innerHTML = `
-      ${this.renderTopHud('🛍️ ミッション1：ゴミを<ruby>減<rt>へ</rt></ruby>らそう（' + (this.m1Step + 1) + '/2）')}
-      <div class="choice-stage">
+      ${this.renderTopHud(`🛍️ ミッション1：ゴミを<ruby>減<rt>へ</rt></ruby>らそう（${Math.min(this.m1Index + 1, total)}/${total}）`)}
+      <div class="quiz-stage">
         <div class="guide-bar">
           <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
-          <div class="guide-text">${this.m1Feedback || promptHtml}</div>
+          <div class="guide-text">${guideMsg}</div>
         </div>
-        <div class="choice-cards-row">
-          ${cards
-            .map(
-              (c) => `
-              <button class="choice-card ${this.m1Resolved && c.id === 'correct' ? 'correct-picked' : ''}" data-m1="${c.id}">
-                <img class="choice-sprite" src="${c.sprite}" alt="">
-                <div class="choice-label">${c.label}</div>
-                <div class="choice-desc">${c.desc}</div>
-              </button>
-            `
-            )
-            .join('')}
+        <div class="quiz-card">
+          <div class="quiz-q-col">
+            <div class="quiz-question">${q.questionHtml}</div>
+          </div>
+          <div class="quiz-choices-col">
+            ${q.choices
+              .map((c, idx) => {
+                const letters = ['A', 'B', 'C'];
+                const pickedCorrect = this.m1Resolved && c.isCorrect;
+                const triedWrong = this.m1TriedWrong.has(c.id);
+                const stateCls = pickedCorrect ? 'correct-picked' : triedWrong ? 'wrong-tried' : '';
+                const disabledAttr = this.m1Resolved && !c.isCorrect ? 'disabled style="opacity:0.52;"' : '';
+                return `
+                  <button class="quiz-choice-btn ${stateCls}" data-m1-choice="${c.id}" ${disabledAttr}>
+                    <span class="quiz-choice-letter">${pickedCorrect ? '✓' : letters[idx] ?? idx + 1}</span>
+                    <span class="quiz-choice-label">${c.labelHtml}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            this.m1Resolved
+              ? `<button class="btn btn-green btn-lg" data-action="m1-next">
+                  ${this.m1Index < total - 1 ? 'つぎのもんだいへ ➔' : 'カードとスタンプをもらう！ ✨'}
+                 </button>`
+              : ''
+          }
         </div>
-        ${
-          this.m1Resolved
-            ? `<button class="btn btn-green btn-lg" data-action="m1-next">
-                ${isStep1 ? 'つぎのばめんへ ➔' : 'カードとスタンプをもらう！ ✨'}
-               </button>`
-            : ''
-        }
+        <div class="municipality-note">${FOUR_R_PRINCIPLE_HTML}</div>
       </div>
       <div></div>
     `;
   }
 
-  private handleMission1Choice(choice: string, btn: HTMLElement): void {
+  private handleMission1Choice(choiceId: string, btn: HTMLElement): void {
     if (this.m1Resolved) return;
-    if (choice === 'correct') {
+    const q = this.m1Questions[this.m1Index];
+    if (!q) return;
+    const picked = q.choices.find((c) => c.id === choiceId);
+    if (!picked) return;
+
+    if (picked.isCorrect) {
       this.audio.playPop();
       this.score += 100;
       this.m1Resolved = true;
-      this.renderer.spawnStars(0.5, 0.45, 22, true);
-      if (this.m1Step === 0) {
-        this.m1Feedback =
-          '🌟 <strong>せいかい！リフューズ（<ruby>断<rt>ことわ</rt></ruby>る）！</strong> マイバッグを<ruby>使<rt>つか</rt></ruby>うと、いらないレジ<ruby>袋<rt>ぶくろ</rt></ruby>を<ruby>受<rt>う</rt></ruby>け<ruby>取<rt>と</rt></ruby>らずにすむね。ゴミになるものを、はじめから<ruby>減<rt>へ</rt></ruby>らす<ruby>工夫<rt>くふう</rt></ruby>だよ！';
-      } else {
-        this.m1Feedback =
-          '🌟 <strong>せいかい！リデュース（<ruby>減<rt>へ</rt></ruby>らす）！</strong> つめかえ<ruby>用<rt>よう</rt></ruby>をえらぶと、<ruby>新<rt>あたら</rt></ruby>しい<ruby>容器<rt>ようき</rt></ruby>を<ruby>何度<rt>なんど</rt></ruby>も<ruby>買<rt>か</rt></ruby>わなくてすむね。ゴミそのものを<ruby>減<rt>へ</rt></ruby>らす<ruby>工夫<rt>くふう</rt></ruby>だよ！';
-      }
+      this.m1Cards.add(q.category);
+      this.renderer.spawnStars(0.5, 0.44, 22, true);
+      this.m1Feedback = `🌟 <strong>せいかい！</strong> ${q.reasonHtml}<br>📉 <strong>何が減るかな？</strong> ${q.reducesHtml}`;
       this.renderMission1();
       this.bindUiEvents();
+      this.triggerGuideJump();
     } else {
+      this.m1TriedWrong.add(choiceId);
       this.audio.playGentleShake();
+      btn.classList.add('wrong-tried');
       btn.classList.remove('shake');
       void btn.offsetWidth;
       btn.classList.add('shake');
       this.m1Feedback =
-        this.m1Step === 0
-          ? '💡 おしい！レジ<ruby>袋<rt>ぶくろ</rt></ruby>をもらうとゴミがふえてしまうよ。おうちから<ruby>持<rt>も</rt></ruby>ってきた<strong>マイバッグ</strong>をえらんでみよう！'
-          : '💡 おしい！<ruby>新<rt>あたら</rt></ruby>しいボトルごと<ruby>買<rt>か</rt></ruby>うと<ruby>容器<rt>ようき</rt></ruby>のゴミがふえるよ。<strong>つめかえ<ruby>用<rt>よう</rt></ruby></strong>をえらんでみよう！';
+        '💡 おしい！もういちど、どれがゴミをへらす<ruby>工夫<rt>くふう</rt></ruby>か<ruby>考<rt>かんが</rt></ruby>えてみよう！';
       const guideEl = this.uiLayer.querySelector('.guide-text');
       if (guideEl) guideEl.innerHTML = this.m1Feedback;
+    }
+    this.syncWindowState();
+  }
+
+  private advanceMission1(): void {
+    this.audio.playClick();
+    if (this.m1Index < this.m1Questions.length - 1) {
+      this.m1Index += 1;
+      this.m1Resolved = false;
+      this.m1Feedback = '';
+      this.m1TriedWrong.clear();
+      this.renderMission1();
+      this.bindUiEvents();
+    } else {
+      this.completeMission(
+        1,
+        Array.from(this.m1Cards),
+        'いらないものを<ruby>断<rt>ことわ</rt></ruby>る「リフューズ」と、ゴミを<ruby>減<rt>へ</rt></ruby>らす「リデュース」をまなんだよ！'
+      );
     }
   }
 
   // ---------- MISSION 2: REUSE ----------
   private renderMission2(): void {
+    if (this.m2Phase === 'examples') {
+      this.renderM2Examples();
+      return;
+    }
+    if (this.m2Phase === 'judge') {
+      this.renderM2Judge();
+      return;
+    }
     const scenes = [
       {
         title: 'ジャムの<ruby>空<rt>あ</rt></ruby>きびんがあるよ！',
@@ -762,6 +990,123 @@ class EcoAdventureGame {
     `;
   }
 
+  /** ミッション2：リユースの例を短く紹介する画面 */
+  private renderM2Examples(): void {
+    this.uiLayer.innerHTML = `
+      ${this.renderTopHud('✨ ミッション2：もう<ruby>一度<rt>いちど</rt></ruby><ruby>使<rt>つか</rt></ruby>おう')}
+      <div class="quiz-stage">
+        <div class="guide-bar">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+          <div class="guide-text">リユースって、ほかにもいろいろあるよ！ どれかやってみたことあるかな？</div>
+        </div>
+        <div class="quiz-card">
+          <div class="reuse-examples-list">
+            ${M2_REUSE_EXAMPLES.map((ex) => `<div class="reuse-example-row">✅ ${ex.textHtml}</div>`).join('')}
+          </div>
+          <div class="municipality-note" style="text-align:left;">${M2_CRAFT_NOTE}</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn btn-orange" data-action="open-crafts">✂️ <ruby>工作<rt>こうさく</rt></ruby>ずかんをみる</button>
+            <button class="btn btn-green btn-lg" data-action="m2-examples-next">はんだんもんだいへ ➔</button>
+          </div>
+        </div>
+      </div>
+      <div></div>
+    `;
+  }
+
+  /** ミッション2：判断型問題（3問・正解・不正解どちらも短い解説） */
+  private renderM2Judge(): void {
+    const q = this.m2JudgeQuestions[this.m2JudgeIndex];
+    const total = this.m2JudgeQuestions.length;
+    if (!q) return;
+    this.uiLayer.innerHTML = `
+      ${this.renderTopHud(`✨ ミッション2：はんだんもんだい（${Math.min(this.m2JudgeIndex + 1, total)}/${total}）`)}
+      <div class="quiz-stage">
+        <div class="guide-bar">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+          <div class="guide-text">${this.m2JudgeFeedback || 'どれがリユースかな？ どうしてだと思う？'}</div>
+        </div>
+        <div class="quiz-card">
+          <div class="quiz-q-col">
+            <div class="quiz-question">${q.questionHtml}</div>
+          </div>
+          <div class="quiz-choices-col">
+            ${q.choices
+              .map((c, idx) => {
+                const letters = ['A', 'B', 'C'];
+                const pickedCorrect = this.m2JudgeResolved && c.isCorrect;
+                const triedWrong = this.m2JudgeTriedWrong.has(c.id);
+                const stateCls = pickedCorrect ? 'correct-picked' : triedWrong ? 'wrong-tried' : '';
+                const disabledAttr = this.m2JudgeResolved && !c.isCorrect ? 'disabled style="opacity:0.52;"' : '';
+                return `
+                  <button class="quiz-choice-btn ${stateCls}" data-m2-judge="${c.id}" ${disabledAttr}>
+                    <span class="quiz-choice-letter">${pickedCorrect ? '✓' : letters[idx] ?? idx + 1}</span>
+                    <span class="quiz-choice-label">${c.labelHtml}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            this.m2JudgeResolved
+              ? `<button class="btn btn-green btn-lg" data-action="m2-judge-next">
+                  ${this.m2JudgeIndex < total - 1 ? 'つぎのもんだいへ ➔' : 'リユースカードをもらう！ ✨'}
+                 </button>`
+              : ''
+          }
+        </div>
+      </div>
+      <div></div>
+    `;
+  }
+
+  private handleM2JudgeChoice(choiceId: string, btn: HTMLElement): void {
+    if (this.m2JudgeResolved) return;
+    const q = this.m2JudgeQuestions[this.m2JudgeIndex];
+    if (!q) return;
+    const picked = q.choices.find((c) => c.id === choiceId);
+    if (!picked) return;
+    if (picked.isCorrect) {
+      this.audio.playPop();
+      this.score += 100;
+      this.m2JudgeResolved = true;
+      this.renderer.spawnStars(0.5, 0.44, 22, true);
+      this.m2JudgeFeedback = `🌟 <strong>せいかい！</strong> ${q.explainHtml}`;
+      this.renderMission2();
+      this.bindUiEvents();
+      this.triggerGuideJump();
+    } else {
+      this.m2JudgeTriedWrong.add(choiceId);
+      this.audio.playGentleShake();
+      btn.classList.add('wrong-tried');
+      btn.classList.remove('shake');
+      void btn.offsetWidth;
+      btn.classList.add('shake');
+      this.m2JudgeFeedback = '💡 おしい！もういちど、どれがリユースか<ruby>考<rt>かんが</rt></ruby>えてみよう！';
+      const guideEl = this.uiLayer.querySelector('.guide-text');
+      if (guideEl) guideEl.innerHTML = this.m2JudgeFeedback;
+    }
+    this.syncWindowState();
+  }
+
+  private advanceM2Judge(): void {
+    this.audio.playClick();
+    if (this.m2JudgeIndex < this.m2JudgeQuestions.length - 1) {
+      this.m2JudgeIndex += 1;
+      this.m2JudgeResolved = false;
+      this.m2JudgeFeedback = '';
+      this.m2JudgeTriedWrong.clear();
+      this.renderMission2();
+      this.bindUiEvents();
+    } else {
+      this.completeMission(
+        2,
+        ['reuse'],
+        'まだ<ruby>使<rt>つか</rt></ruby>えるものを<ruby>繰<rt>く</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>し<ruby>活用<rt>かつよう</rt></ruby>する「リユース」をまなんだよ！'
+      );
+    }
+  }
+
   private handleMission2Choice(choice: string, btn: HTMLElement): void {
     if (this.m2Transformed) return;
     const wrongHints = [
@@ -800,19 +1145,55 @@ class EcoAdventureGame {
     const isFever = this.combo >= 3;
     const gaugePct = Math.min(100, Math.round((this.combo / 3) * 100));
 
-    const headerTitle = isChallenge
-      ? `🌈 ミッション4：<ruby>仕分<rt>しわ</rt></ruby>けチャレンジ（${Math.min(done + 1, total)}/${total}）`
-      : `♻️ ミッション3：<ruby>分別<rt>ぶんべつ</rt></ruby>ステーション（${Math.min(done + 1, total)}/${total}）`;
+    // 表示するビン
+    const m3Stage = missionNum === 3 ? M3_STAGES[this.m3StageIndex] : undefined;
+    const m4Phase2 = isChallenge && this.sortIndex >= 5;
+    // M4前半は PET・缶・紙の3ビン（M4_SORT_BINS の pet / metal / paper）
+    const m4Bins = isChallenge
+      ? m4Phase2
+        ? M4_SORT_BINS
+        : [M4_SORT_BINS[0], M4_SORT_BINS[1], M4_SORT_BINS[3]]
+      : [];
+
+    const headerTitle =
+      missionNum === 3 && m3Stage
+        ? `♻️ ミッション3：${m3Stage.titleHtml}（${Math.min(done + 1, total)}/${total}）`
+        : `🌈 ミッション4：<ruby>仕分<rt>しわ</rt></ruby>けチャレンジ（${Math.min(done + 1, total)}/${total}）`;
 
     const guideMsg = this.activeDiscoveryHtml
       ? `💡 <strong>はっけん！</strong> ${this.activeDiscoveryHtml}`
-      : item
-        ? isFever
-          ? '🌈 <strong>フィーバー中！</strong> ベルトがにじいろにかがやいているよ！そのちょうしでどんどん<ruby>仕分<rt>しわ</rt></ruby>けよう！'
-          : isChallenge
-            ? 'ベルトコンベアのゴミを<ruby>正<rt>ただ</rt></ruby>しいボックスへ！⭐<strong>ナイスゾーン</strong>でわけるとボーナスだよ！'
-            : 'うごくベルトのゴミをみて、<ruby>資源<rt>しげん</rt></ruby>ゴミか もやすゴミか、ボックスをタップしよう！'
-        : '✨ コンベアがピカピカになったよ！';
+      : this.m3StageIntro && missionNum === 3 && done === 0
+        ? this.m3StageIntro
+        : item
+          ? isFever
+            ? '🌈 <strong>フィーバー中！</strong> ベルトがにじいろにかがやいているよ！そのちょうしでどんどん<ruby>仕分<rt>しわ</rt></ruby>けよう！'
+            : isChallenge
+              ? m4Phase2
+                ? 'ビンが5つになったよ！<ruby>選別施設<rt>せんべつしせつ</rt></ruby>の<ruby>仕分<rt>しわ</rt></ruby>けだよ。ちがうものがまざるとリサイクルしにくくなるんだ。'
+                : 'ベルトコンベアのゴミを<ruby>正<rt>ただ</rt></ruby>しいボックスへ！⭐<strong>ナイスゾーン</strong>でわけるとボーナスだよ！'
+              : this.m3StageIndex === 2
+                ? 'このゴミ、<ruby>出<rt>だ</rt></ruby>すまえの<ruby>準備<rt>じゅんび</rt></ruby>はばっちりかな？ <ruby>確認<rt>かくにん</rt></ruby>してみよう！'
+                : 'うごくベルトのゴミをみて、<ruby>正<rt>ただ</rt></ruby>しいボックスをタップしよう！どうしてだと思う？'
+          : '✨ コンベアがピカピカになったよ！';
+
+    // ビンの表示定義（ラベル・補足・色）
+    type BinView = { labelHtml: string; subHtml: string; color: string };
+    const m3BinSubs: string[][] = [
+      ['ペットボトル・かん・びん・<ruby>紙<rt>かみ</rt></ruby>など', '<ruby>生<rt>なま</rt></ruby>ゴミ・おちば・よごれた<ruby>紙<rt>かみ</rt></ruby>など', '<ruby>乾電池<rt>かんでんち</rt></ruby>・スプレーかんなど'],
+      ['<ruby>飲料用<rt>いんりょうよう</rt></ruby>のボトル', 'アルミかん・スチールかん', 'きれいなあきびん', '<ruby>新聞<rt>しんぶん</rt></ruby>・ダンボール・<ruby>牛乳<rt>ぎゅうにゅう</rt></ruby>パック'],
+      ['すすいだ・<ruby>外<rt>はず</rt></ruby>した・<ruby>分<rt>わ</rt></ruby>けたよ', '<ruby>準備<rt>じゅんび</rt></ruby>をもういちど<ruby>見<rt>み</rt></ruby>る'],
+    ];
+    const m3BinColors = ['#5b9a6b', '#c2744a', '#639eb5', '#bfa048'];
+    let bins: BinView[] = [];
+    if (missionNum === 3 && m3Stage) {
+      bins = m3Stage.bins.map((b, i) => ({
+        labelHtml: b.labelHtml,
+        subHtml: m3BinSubs[this.m3StageIndex]?.[i] ?? '',
+        color: m3BinColors[i % m3BinColors.length],
+      }));
+    } else {
+      bins = m4Bins.map((b) => ({ labelHtml: b.labelHtml, subHtml: b.exampleHtml, color: b.color }));
+    }
 
     this.uiLayer.innerHTML = `
       ${this.renderTopHud(headerTitle)}
@@ -828,8 +1209,13 @@ class EcoAdventureGame {
                 : ''
             }
           </div>
+          ${
+            missionNum === 3 && m3Stage
+              ? `<div class="m3-stage-banner">${m3Stage.descHtml}</div>`
+              : ''
+          }
           <div class="sort-status-strip">
-            ${item ? `<div class="sort-item-tag">${item.nameHtml}</div>` : ''}
+            ${item ? `<div class="sort-item-tag">${item.icon ? item.icon + ' ' : ''}${item.nameHtml}</div>` : ''}
             <div class="combo-gauge-wrap ${isFever ? 'fever' : ''}">
               <span class="combo-gauge-label">
                 ${isFever ? `🌈 フィーバー！ ${this.combo}れんぞく！` : `⚡ コンボ ${this.combo}/3`}
@@ -843,39 +1229,105 @@ class EcoAdventureGame {
 
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
           ${this.hintHtml ? `<div class="hint-bubble">${this.hintHtml}</div>` : ''}
-          <div class="bins-row">
-            <button class="sort-bin-btn bin-resource" data-sort="resource">
-              <div class="bin-icon-circle">♻️</div>
-              <div class="bin-text-col">
-                <div class="bin-title"><ruby>資源<rt>しげん</rt></ruby>ゴミ</div>
-                <div class="bin-sub">ペットボトル・かん・びん・<ruby>紙<rt>かみ</rt></ruby>など</div>
-              </div>
-            </button>
-            <button class="sort-bin-btn bin-burnable" data-sort="burnable">
-              <div class="bin-icon-circle">🔥</div>
-              <div class="bin-text-col">
-                <div class="bin-title">もやすゴミ</div>
-                <div class="bin-sub"><ruby>生<rt>なま</rt></ruby>ゴミ・おちば・よごれた<ruby>紙<rt>かみ</rt></ruby>など</div>
-              </div>
-            </button>
+          <div class="bins-row ${bins.length > 2 ? 'bins-row-multi' : ''}">
+            ${bins
+              .map(
+                (b, idx) => `
+              <button class="sort-bin-btn" data-sort="${idx}" style="border-color:${b.color};">
+                <div class="bin-icon-circle" style="background:${b.color}22; border-color:${b.color};">${['♻️', '🔥', '⚠️', '📰', '🗑️'][idx] ?? '📦'}</div>
+                <div class="bin-text-col">
+                  <div class="bin-title">${b.labelHtml}</div>
+                  <div class="bin-sub">${b.subHtml}</div>
+                </div>
+              </button>
+            `
+              )
+              .join('')}
           </div>
           <div class="municipality-note">${MUNICIPALITY_NOTICE_HTML}</div>
-          ${
-            missionNum === 3
-              ? `<div class="municipality-note">このゲームでは、ゴミの<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>の<ruby>一例<rt>いちれい</rt></ruby>を<ruby>学<rt>まな</rt></ruby>ぶよ。<ruby>実際<rt>じっさい</rt></ruby>の<ruby>分<rt>わ</rt></ruby>け<ruby>方<rt>かた</rt></ruby>は、<ruby>住<rt>す</rt></ruby>んでいる<ruby>市<rt>し</rt></ruby>や<ruby>町<rt>まち</rt></ruby>のルールを<ruby>確<rt>たし</rt></ruby>かめよう！</div>`
-              : ''
-          }
         </div>
       </div>
     `;
   }
 
-  private handleSortChoice(chosen: SortCategory): void {
+  /** ミッション4で今表示しているビン（前半は PET・缶・紙の3つ） */
+  private visibleM4Bins(): typeof M4_SORT_BINS {
+    return this.sortIndex >= 5
+      ? M4_SORT_BINS
+      : [M4_SORT_BINS[0], M4_SORT_BINS[1], M4_SORT_BINS[3]];
+  }
+
+  /** 今の品目が入るべきビンの番号（表示中のビンの中での番号。-1 は該当なし） */
+  private correctBinIndex(item: SortItemDef): number {
+    if (this.screen === 'mission3') {
+      const stage = M3_STAGES[this.m3StageIndex];
+      if (!stage) return -1;
+      if (this.m3StageIndex === 2) return 0; // ステージ3は「準備ばっちり！」が進むボタン
+      return stage.bins.findIndex((b) => b.categories.includes(item.category));
+    }
+    // ミッション4：localRule 品目と危険ごみは「異物・対象外」へ
+    const visible = this.visibleM4Bins();
+    if (item.localRule || item.category === 'hazardous') {
+      return visible.findIndex((b) => b.id === 'bin_other');
+    }
+    return visible.findIndex((b) => b.category === item.category);
+  }
+
+  /** ビンの表示名（フィードバック用） */
+  private binLabelFor(missionNum: 3 | 4, binIdx: number): string {
+    if (missionNum === 3) {
+      const stage = M3_STAGES[this.m3StageIndex];
+      return stage?.bins[binIdx]?.labelHtml ?? '';
+    }
+    return this.visibleM4Bins()[binIdx]?.labelHtml ?? '';
+  }
+
+  /** スプライトが無い品目でも飛ぶ演出を安全に進める */
+  private flySortItem(item: SortItemDef, targetNx: number, targetNy: number, onArrive: () => void): void {
+    if (item.spriteKey) {
+      this.renderer.launchFlyingItem(
+        item.spriteKey,
+        targetNx,
+        targetNy,
+        onArrive,
+        this.renderer.conveyor.itemX,
+        0.47
+      );
+    } else {
+      setTimeout(onArrive, 380);
+    }
+  }
+
+  private handleSortChoice(binIdx: number): void {
     if (this.sortLocked) return;
     const item = this.sortQueue[this.sortIndex];
     if (!item) return;
+    const missionNum: 3 | 4 = this.screen === 'mission3' ? 3 : 4;
 
-    if (item.category === chosen) {
+    // localRule 品目（ミッション3）：正解・不正解の判定をしない
+    if (item.localRule && this.screen === 'mission3') {
+      this.showLocalRuleModal(() => {
+        this.sortIndex += 1;
+        this.advanceSortingOrComplete();
+      });
+      return;
+    }
+
+    // ミッション3 ステージ3：「もういちど確認」は準備を再表示（ペナルティなし）
+    if (this.screen === 'mission3' && this.m3StageIndex === 2 && binIdx === 1) {
+      this.audio.playClick();
+      this.hintHtml = `📋 ${item.prepHtml ?? ''}${item.pitfallHtml ? `<br>⚠️ ${item.pitfallHtml}` : ''}`;
+      this.renderCurrentScreen();
+      return;
+    }
+
+    const correctBin = this.correctBinIndex(item);
+    const binsCount =
+      this.screen === 'mission3'
+        ? M3_STAGES[this.m3StageIndex].bins.length
+        : this.visibleM4Bins().length;
+
+    if (binIdx === correctBin) {
       this.sortLocked = true;
       this.hintHtml = '';
       const currentX = this.renderer.conveyor.itemX;
@@ -887,7 +1339,7 @@ class EcoAdventureGame {
       const bonus = inNiceZone ? 50 : 0;
       this.score += 100 + bonus + Math.min(50, this.combo * 10);
       this.renderer.conveyor.combo = this.combo;
-      if (chosen === 'resource') {
+      if (this.screen === 'mission4' && !item.localRule && item.category !== 'hazardous') {
         this.renderer.conveyor.resourcesCollected += 1;
       }
 
@@ -906,58 +1358,92 @@ class EcoAdventureGame {
         this.renderer.spawnFloatingText(currentX, 0.39, 'せいかい！✨', '#4a8a5b', 1.0);
       }
 
-      const targetNx = chosen === 'resource' ? 0.32 : 0.68;
+      const targetNx = binsCount <= 1 ? 0.5 : 0.25 + (binIdx / (binsCount - 1)) * 0.5;
       this.renderer.conveyor.currentSpriteKey = null;
       this.renderer.spawnStars(currentX, 0.46, inNiceZone || this.combo >= 2 ? 24 : 15, this.combo >= 2 || inNiceZone);
 
       const wasPet = Boolean(item.isPetBottle && !this.petTipShown && this.screen === 'mission3');
       if (wasPet) this.petTipShown = true;
 
-      this.renderer.launchFlyingItem(
-        item.spriteKey,
-        targetNx,
-        0.84,
-        () => {
-          this.renderer.spawnStars(targetNx, 0.82, 14, this.combo >= 2);
-          this.triggerBinCelebrate(chosen === 'resource' ? '.bin-resource' : '.bin-burnable');
-          this.triggerGuideJump();
-          this.sortIndex += 1;
-          this.sortLocked = false;
+      this.flySortItem(item, targetNx, 0.84, () => {
+        this.renderer.spawnStars(targetNx, 0.82, 14, this.combo >= 2);
+        this.triggerBinCelebrate(`[data-sort="${binIdx}"]`);
+        this.triggerGuideJump();
+        this.sortIndex += 1;
+        this.sortLocked = false;
 
-          if (wasPet) {
-            this.showPetBottleTip(() => this.advanceSortingOrComplete());
-          } else if (
-            this.screen === 'mission4' &&
-            (this.sortIndex === 3 || this.sortIndex === 6 || this.sortIndex === 9) &&
-            this.sortIndex < this.sortQueue.length
-          ) {
-            // ミッション4の差別化：「どうして？」ミニ問題を3回出す
-            this.showM4WhyModal(() => this.advanceSortingOrComplete());
-          } else {
-            // ミッション3：正解後に「なぜその分類になるのか」を短く表示する
-            if (this.screen === 'mission3' && item.whyHtml) {
-              this.hintHtml = `💡 ${item.whyHtml}`;
-            }
-            this.advanceSortingOrComplete();
+        if (wasPet) {
+          this.showPetBottleTip(() => this.advanceSortingOrComplete());
+        } else if (
+          this.screen === 'mission4' &&
+          (this.sortIndex === 3 || this.sortIndex === 6 || this.sortIndex === 9) &&
+          this.sortIndex < this.sortQueue.length
+        ) {
+          // ミッション4の差別化：「どうして？」ミニ問題を3回出す
+          this.showM4WhyModal(() => this.advanceSortingOrComplete());
+        } else {
+          // 正解後に「なぜその分類になるのか」を短く表示する
+          const parts: string[] = [];
+          if (item.whyHtml) parts.push(`💡 ${item.whyHtml}`);
+          if (item.prepHtml) parts.push(`📋 ${item.prepHtml}`);
+          if (parts.length > 0) {
+            this.hintHtml = parts.join('<br>');
           }
-        },
-        currentX,
-        0.47
-      );
+          this.advanceSortingOrComplete();
+        }
+      });
     } else {
       // Gentle non-punitive feedback with icon hint
       this.audio.playGentleShake();
       this.combo = 0;
       this.renderer.conveyor.combo = 0;
       this.renderer.conveyor.shakeTimer = 0.45;
-      this.hintHtml = item.hintHtml;
+      const correctLabel = correctBin >= 0 ? this.binLabelFor(missionNum, correctBin) : '';
+      this.hintHtml = correctLabel
+        ? `💡 おしい！これは「${correctLabel}」だよ。${item.whyHtml ?? item.hintHtml}`
+        : `💡 ${item.hintHtml}`;
       this.renderCurrentScreen();
     }
     this.syncWindowState();
   }
 
+  /** localRule 品目：「調べよう」として学習を成立させる（判定しない） */
+  private showLocalRuleModal(onClose: () => void): void {
+    this.audio.playDiscover();
+    this.modalLayer.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-panel" style="max-width:560px;">
+          <h2 class="modal-title">🔍 しらべよう！</h2>
+          <p class="guide-text" style="margin:0;">${LOCAL_RULE_HTML}</p>
+          <div class="municipality-note">${MUNICIPALITY_NOTICE_HTML}</div>
+          <button class="btn btn-green btn-lg" id="local-rule-ok">しらべよう！つぎへ ➔</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('local-rule-ok')?.addEventListener('click', () => {
+      this.audio.playClick();
+      this.closeModal();
+      onClose();
+    });
+  }
+
   private advanceSortingOrComplete(): void {
     if (this.sortIndex >= this.sortQueue.length) {
+      // ミッション3：次の段階へ
+      if (this.screen === 'mission3' && this.m3StageIndex < M3_STAGES.length - 1) {
+        this.m3StageIndex += 1;
+        const intros = [
+          '',
+          'ステージ2だよ！<ruby>資源<rt>しげん</rt></ruby>をもっとくわしく<ruby>分<rt>わ</rt></ruby>けよう！',
+          'ステージ3だよ！<ruby>出<rt>だ</rt></ruby>すまえの<ruby>準備<rt>じゅんび</rt></ruby>を<ruby>確認<rt>かくにん</rt></ruby>しよう！',
+        ];
+        this.m3StageIntro = intros[this.m3StageIndex] ?? '';
+        this.hintHtml = '';
+        this.setupM3Stage(this.m3StageIndex);
+        this.renderCurrentScreen();
+        this.triggerGuideJump();
+        return;
+      }
       this.renderer.conveyor.currentSpriteKey = null;
       this.renderer.conveyor.nextSpriteKey = null;
       this.renderer.conveyor.cleanedSparkle = true;
@@ -1149,12 +1635,16 @@ class EcoAdventureGame {
     `;
   }
 
-  private handleProcessChoice(dest: SortCategory): void {
+  private handleProcessChoice(dest: 'burnable' | 'resource'): void {
     if (this.sortLocked) return;
     const item = this.sortQueue[this.sortIndex];
     if (!item) return;
 
-    if (item.category === dest) {
+    // もやすゴミ → 焼却施設、それ以外の資源（PET・缶・びん・紙）→ リサイクル施設
+    const isCorrect =
+      dest === 'burnable' ? item.category === 'burnable' : item.category !== 'burnable';
+
+    if (isCorrect) {
       this.sortLocked = true;
       this.hintHtml = '';
       this.score += 120;
@@ -1164,7 +1654,7 @@ class EcoAdventureGame {
       const targetNx = dest === 'burnable' ? 0.22 : 0.78;
       this.renderer.conveyor.currentSpriteKey = null;
 
-      this.renderer.launchFlyingItem(item.spriteKey, targetNx, 0.45, () => {
+      this.flySortItem(item, targetNx, 0.45, () => {
         if (dest === 'burnable') {
           this.renderer.triggerProcessEffect('incinerate');
           this.processMessage =
@@ -1207,48 +1697,232 @@ class EcoAdventureGame {
     this.syncWindowState();
   }
 
-  /** ミッション5の後半：処理のその先（焼却灰→最終処分場／資源化→新しい製品） */
+  /** ミッション5の後半：処理のその先（タブで段階的に学ぶ） */
   private renderMission5After(): void {
+    const tabs: { id: string; labelHtml: string }[] = [
+      { id: 'burn', labelHtml: '🔥 <ruby>焼却<rt>しょうきゃく</rt></ruby>の<ruby>流<rt>なが</rt></ruby>れ' },
+      { id: 'heat', labelHtml: '♨️ <ruby>熱<rt>ねつ</rt></ruby>の<ruby>使<rt>つか</rt></ruby>い<ruby>方<rt>かた</rt></ruby>' },
+      { id: 'exhaust', labelHtml: '🌫️ けむりの<ruby>処理<rt>しょり</rt></ruby>' },
+      { id: 'pet', labelHtml: '♻️ PETの<ruby>順番<rt>じゅんばん</rt></ruby>' },
+      { id: 'others', labelHtml: '🥫 ほかの<ruby>資源<rt>しげん</rt></ruby>' },
+      { id: 'landfill', labelHtml: '⛰️ <ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby>' },
+    ];
     this.uiLayer.innerHTML = `
       ${this.renderTopHud('🏭 ミッション5：ゴミのゆくえ')}
       <div class="after-screen">
         <div class="guide-bar">
           <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
-          <div class="guide-text">ゴミは、そのあとどうなるの？ 2つの<ruby>流<rt>なが</rt></ruby>れを<ruby>見<rt>み</rt></ruby>てみよう！</div>
+          <div class="guide-text">ゴミは、そのあとどうなるの？ タブをタップして、じゅんばんに<ruby>見<rt>み</rt></ruby>てみよう！</div>
         </div>
-        <div class="after-flows">
-          <div class="flow-col flow-burn">
-            <div class="flow-title">🔥 もやすゴミの<ruby>流<rt>なが</rt></ruby>れ</div>
-            <img class="flow-head-img" src="${SPRITE_PATHS.food}" alt="生ゴミ">
-            <div class="flow-step">もやすゴミ</div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>焼却施設<rt>しょうきゃくしせつ</rt></ruby></div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>焼却灰<rt>しょうきゃくはい</rt></ruby>などの<ruby>残<rt>のこ</rt></ruby>さ</div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby></div>
-            <p class="flow-text"><ruby>燃<rt>も</rt></ruby>やした<ruby>後<rt>あと</rt></ruby>にも、<ruby>灰<rt>はい</rt></ruby>などが<ruby>残<rt>のこ</rt></ruby>るんだ。その<ruby>一部<rt>いちぶ</rt></ruby>は<ruby>最終処分場<rt>さいしゅうしょぶんじょう</rt></ruby>に<ruby>運<rt>はこ</rt></ruby>ばれ、<ruby>埋<rt>う</rt></ruby>め<ruby>立<rt>た</rt></ruby>てられるよ。</p>
-            <p class="flow-note"><ruby>施設<rt>しせつ</rt></ruby>によっては、<ruby>焼却灰<rt>しょうきゃくはい</rt></ruby>の<ruby>一部<rt>いちぶ</rt></ruby>をセメントの<ruby>材料<rt>ざいりょう</rt></ruby>などに<ruby>再利用<rt>さいりよう</rt></ruby>することもあるよ。</p>
-          </div>
-          <div class="flow-col flow-resource">
-            <div class="flow-title">♻️ <ruby>資源<rt>しげん</rt></ruby>ゴミの<ruby>流<rt>なが</rt></ruby>れ</div>
-            <img class="flow-head-img" src="${SPRITE_PATHS.pet}" alt="ペットボトル">
-            <div class="flow-step"><ruby>資源<rt>しげん</rt></ruby>ゴミ</div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>選別<rt>せんべつ</rt></ruby></div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>圧縮<rt>あっしゅく</rt></ruby>・<ruby>加工<rt>かこう</rt></ruby></div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>再生原料<rt>さいせいげんりょう</rt></ruby></div>
-            <div class="flow-arrow">↓</div>
-            <div class="flow-step"><ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby></div>
-            <p class="flow-text"><ruby>集<rt>あつ</rt></ruby>めた<ruby>資源<rt>しげん</rt></ruby>ゴミは、<ruby>種類<rt>しゅるい</rt></ruby>ごとに<ruby>分<rt>わ</rt></ruby>けられ、<ruby>加工<rt>かこう</rt></ruby>されて、<ruby>新<rt>あたら</rt></ruby>しい<ruby>製品<rt>せいひん</rt></ruby>の<ruby>材料<rt>ざいりょう</rt></ruby>になるよ！</p>
-            <img class="flow-head-img" src="${SPRITE_PATHS.recycled_goods}" alt="新しい製品">
-          </div>
+        <div class="m5-tabs">
+          ${tabs
+            .map(
+              (t) => `
+              <button class="m5-tab-btn ${this.m5AfterTab === t.id ? 'active' : ''}" data-m5-tab="${t.id}">
+                ${this.m5VisitedTabs.has(t.id) ? '✅ ' : ''}${t.labelHtml}
+              </button>
+            `
+            )
+            .join('')}
+        </div>
+        <div class="m5-tab-body">
+          ${this.renderM5TabContent()}
         </div>
         <button class="btn btn-green btn-lg" data-action="m5-finish">👀 見学完了！</button>
       </div>
     `;
+  }
+
+  private renderM5TabContent(): string {
+    if (this.m5AfterTab === 'burn') {
+      const steps = M5_INCINERATION_STEPS;
+      return `
+        <div class="m5-flow-list">
+          ${steps
+            .slice(0, this.m5BurnRevealed)
+            .map(
+              (s, i) => `
+              <div class="m5-flow-step">
+                <span class="m5-flow-num">${i + 1}</span>
+                <span class="m5-flow-icon">${s.icon}</span>
+                <div class="m5-flow-text-col">
+                  <div class="m5-flow-title">${s.titleHtml}</div>
+                  <div class="m5-flow-desc">${s.descHtml}</div>
+                </div>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+        <div class="flow-note">🔥 <ruby>燃<rt>も</rt></ruby>やしても、すべてなくなるわけではないよ。<ruby>灰<rt>はい</rt></ruby>などが<ruby>残<rt>のこ</rt></ruby>り、<ruby>適切<rt>てきせつ</rt></ruby>に<ruby>処理<rt>しょり</rt></ruby>され、<ruby>一部<rt>いちぶ</rt></ruby>を<ruby>再利用<rt>さいりよう</rt></ruby>する<ruby>場合<rt>ばあい</rt></ruby>もあるよ。</div>
+        ${
+          this.m5BurnRevealed < steps.length
+            ? `<button class="btn btn-orange btn-lg" data-action="m5-next-step">つぎの<ruby>工程<rt>こうてい</rt></ruby>へ ➔（${this.m5BurnRevealed}/${steps.length}）</button>`
+            : `<div class="combo-banner">✨ <ruby>焼却<rt>しょうきゃく</rt></ruby>の<ruby>流<rt>なが</rt></ruby>れ、ぜんぶ<ruby>見<rt>み</rt></ruby>られたね！ ✨</div>`
+        }
+      `;
+    }
+    if (this.m5AfterTab === 'heat') {
+      const steps = M5_HEAT_FLOW;
+      return `
+        <div class="m5-flow-list">
+          ${steps
+            .slice(0, this.m5HeatRevealed)
+            .map(
+              (s, i) => `
+              <div class="m5-flow-step">
+                <span class="m5-flow-num">${i + 1}</span>
+                <span class="m5-flow-icon">${s.icon}</span>
+                <div class="m5-flow-text-col">
+                  <div class="m5-flow-title">${s.titleHtml}</div>
+                  <div class="m5-flow-desc">${s.descHtml}</div>
+                </div>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+        <div class="flow-note">♨️ ${M5_HEAT_NOTE_HTML}</div>
+        ${
+          this.m5HeatRevealed < steps.length
+            ? `<button class="btn btn-orange btn-lg" data-action="m5-next-step">つぎへ ➔（${this.m5HeatRevealed}/${steps.length}）</button>`
+            : `<div class="combo-banner">✨ <ruby>熱<rt>ねつ</rt></ruby>の<ruby>流<rt>なが</rt></ruby>れ、ぜんぶ<ruby>見<rt>み</rt></ruby>られたね！ ✨</div>`
+        }
+      `;
+    }
+    if (this.m5AfterTab === 'exhaust') {
+      return `
+        <p class="guide-text" style="margin:0; text-align:left;">${M5_EXHAUST_HTML}</p>
+        <div class="exhaust-flow" aria-label="排ガス処理の流れ">
+          <div class="exhaust-node">🔥<br><ruby>焼却炉<rt>しょうきゃくろ</rt></ruby></div>
+          <div class="exhaust-track"><span class="exhaust-dot">💨</span><span class="exhaust-dot d2">💨</span><span class="exhaust-dot d3">💨</span></div>
+          <div class="exhaust-node">🌫️<br><ruby>排<rt>はい</rt></ruby>ガス<ruby>処理<rt>しょり</rt></ruby></div>
+          <div class="exhaust-track"><span class="exhaust-dot">☁️</span><span class="exhaust-dot d2">☁️</span><span class="exhaust-dot d3">☁️</span></div>
+          <div class="exhaust-node">☁️<br><ruby>煙突<rt>えんとつ</rt></ruby></div>
+        </div>
+        <div class="flow-note">けむりは、きれいにしてから<ruby>煙突<rt>えんとつ</rt></ruby>から<ruby>出<rt>だ</rt></ruby>すよ。</div>
+      `;
+    }
+    if (this.m5AfterTab === 'pet') {
+      const placed = this.m5PetPlaced;
+      const done = placed.length >= M5_PET_FLOW.length;
+      return `
+        <p class="guide-text" style="margin:0;">ペットボトルがうまれかわるまでの<ruby>順番<rt>じゅんばん</rt></ruby>を、タップしてならべよう！ ${done ? '' : `つぎは「${M5_PET_FLOW[placed.length].titleHtml}」だよ。`}</p>
+        <div class="pet-order-placed">
+          ${M5_PET_FLOW.map((s, i) => {
+            const isPlaced = i < placed.length;
+            return `<div class="pet-order-slot ${isPlaced ? 'filled' : ''}">${isPlaced ? `<span class="pet-order-num">${i + 1}</span>${s.icon} ${s.titleHtml}` : `${i + 1}ばんめ`}</div>`;
+          }).join('')}
+        </div>
+        ${
+          done
+            ? `<div class="combo-banner">✨ かんぺきな<ruby>順番<rt>じゅんばん</rt></ruby>！ペットボトルのゆくえがわかったね！ ✨</div>
+               <button class="btn btn-yellow" data-action="pet-order-reset">🔄 もういちどならべる</button>`
+            : `<div class="pet-order-grid">
+                ${this.m5PetOrder
+                  .map((id) => {
+                    const s = M5_PET_FLOW.find((f) => f.id === id)!;
+                    const isPlaced = placed.includes(id);
+                    const isWrong = this.m5PetWrongId === id;
+                    return `
+                      <button class="pet-order-card ${isPlaced ? 'placed' : ''} ${isWrong ? 'wrong-pick' : ''}" data-pet-order="${id}" ${isPlaced ? 'disabled' : ''}>
+                        <span class="pet-order-icon">${s.icon}</span>
+                        <span class="pet-order-title">${s.titleHtml}</span>
+                        <span class="pet-order-desc">${s.descHtml}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      `;
+    }
+    if (this.m5AfterTab === 'others') {
+      return `
+        <div class="m5-flow-list">
+          ${M5_RECYCLE_OTHERS.map(
+            (s) => `
+            <div class="m5-flow-step">
+              <span class="m5-flow-icon">${s.icon}</span>
+              <div class="m5-flow-text-col">
+                <div class="m5-flow-title">${s.titleHtml}</div>
+                <div class="m5-flow-desc">${s.descHtml}</div>
+              </div>
+            </div>
+          `
+          ).join('')}
+        </div>
+        <div class="flow-note">♻️ <ruby>資源<rt>しげん</rt></ruby>ごとに、<ruby>工程<rt>こうてい</rt></ruby>がちがうよ。ペットボトル・かん・<ruby>紙<rt>かみ</rt></ruby>・びん、それぞれに<ruby>合<rt>あ</rt></ruby>った<ruby>方法<rt>ほうほう</rt></ruby>でうまれかわるんだね！</div>
+      `;
+    }
+    // landfill
+    return `
+      <div class="m5-flow-list">
+        ${M5_LANDFILL_POINTS.map(
+          (p) => `
+          <div class="m5-flow-step">
+            <span class="m5-flow-icon">⛰️</span>
+            <div class="m5-flow-text-col">
+              <div class="m5-flow-desc">${p}</div>
+            </div>
+          </div>
+        `
+        ).join('')}
+      </div>
+      <p class="guide-text" style="margin:0; text-align:left;">${M5_LANDFILL_CLOSING_HTML}</p>
+    `;
+  }
+
+  /** M5後半タブの切り替え（PETタブ初回はカードをシャッフル） */
+  private switchM5Tab(tab: string): void {
+    this.audio.playClick();
+    this.m5AfterTab = tab as typeof this.m5AfterTab;
+    this.m5VisitedTabs.add(tab);
+    if (tab === 'pet' && this.m5PetOrder.length === 0) {
+      this.m5PetOrder = this.shuffleCopy(M5_PET_FLOW.map((s) => s.id));
+      this.m5PetPlaced = [];
+      this.m5PetWrongId = null;
+    }
+    this.renderMission5();
+    this.bindUiEvents();
+  }
+
+  private advanceM5Step(): void {
+    this.audio.playClick();
+    if (this.m5AfterTab === 'burn') {
+      this.m5BurnRevealed = Math.min(M5_INCINERATION_STEPS.length, this.m5BurnRevealed + 1);
+    } else if (this.m5AfterTab === 'heat') {
+      this.m5HeatRevealed = Math.min(M5_HEAT_FLOW.length, this.m5HeatRevealed + 1);
+    }
+    this.renderMission5();
+    this.bindUiEvents();
+  }
+
+  /** PET並べ替え：正しい順番のカードだけ置ける */
+  private handlePetOrderPick(id: string): void {
+    const expected = M5_PET_FLOW[this.m5PetPlaced.length];
+    if (!expected || this.m5PetPlaced.includes(id)) return;
+    if (id === expected.id) {
+      this.audio.playPop();
+      this.score += 50;
+      this.m5PetPlaced = [...this.m5PetPlaced, id];
+      this.m5PetWrongId = null;
+      this.renderer.spawnStars(0.5, 0.44, 14, false);
+      if (this.m5PetPlaced.length >= M5_PET_FLOW.length && !this.m5PetOrderCleared) {
+        this.m5PetOrderCleared = true;
+        this.audio.playFanfare();
+        this.renderer.spawnConfettiBurst(30);
+        this.persist();
+      }
+      this.renderMission5();
+      this.bindUiEvents();
+    } else {
+      this.audio.playGentleShake();
+      this.m5PetWrongId = id;
+      this.renderMission5();
+      this.bindUiEvents();
+    }
+    this.syncWindowState();
   }
 
   // ---------- MISSION COMPLETE & REWARDS ----------
@@ -1348,6 +2022,289 @@ class EcoAdventureGame {
       this.audio.playClick();
       this.goToScreen('hub');
     });
+  }
+
+  // ---------- まちチャレンジ「みんなで守る まちのごみ処理」（担当：なみ） ----------
+  private renderTownChallenge(): void {
+    if (this.townPhase === 'roles') {
+      this.uiLayer.innerHTML = `
+        ${this.renderTopHud('🏘️ みんなで守る まちのごみ処理')}
+        <div class="quiz-stage">
+          <div class="guide-bar">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+            <div class="guide-text">ゴミの<ruby>処理<rt>しょり</rt></ruby>は、ひとりだけではできないんだ。どんな<ruby>人<rt>ひと</rt></ruby>たちがかかわっているかな？</div>
+          </div>
+          <div class="quiz-card">
+            <div class="town-roles-grid">
+              ${TOWN_ROLES.map(
+                (r) => `
+                <div class="town-role-card">
+                  <div class="town-role-name">${r.nameHtml}</div>
+                  <div class="town-role-desc">${r.roleHtml}</div>
+                </div>
+              `
+              ).join('')}
+            </div>
+            <button class="btn btn-green btn-lg" data-action="town-start">まちの場面へすすむ ➔</button>
+          </div>
+        </div>
+        <div></div>
+      `;
+      return;
+    }
+    if (this.townPhase === 'summary' || this.townPhase === 'done') {
+      const done = this.townPhase === 'done';
+      this.uiLayer.innerHTML = `
+        ${this.renderTopHud('🏘️ みんなで守る まちのごみ処理')}
+        <div class="quiz-stage">
+          <div class="guide-bar">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+            <div class="guide-text">${done ? '🌟 まちチャレンジ クリア！みんなで守るって、すごいね！' : '3つの場面、よく<ruby>考<rt>かんが</rt></ruby>えたね！まとめを<ruby>見<rt>み</rt></ruby>てみよう！'}</div>
+          </div>
+          <div class="quiz-card">
+            <div class="town-roles-grid">
+              ${TOWN_ROLES.map(
+                (r) => `
+                <div class="town-role-card">
+                  <div class="town-role-name">${r.nameHtml}</div>
+                  <div class="town-role-desc">${r.roleHtml}</div>
+                </div>
+              `
+              ).join('')}
+            </div>
+            <p class="guide-text" style="margin:0; text-align:left;">${TOWN_SUMMARY_HTML}</p>
+            ${
+              done
+                ? `<button class="btn btn-yellow btn-lg" data-action="go-hub">🗺️ マップへもどる</button>`
+                : `<button class="btn btn-green btn-lg" data-action="town-finish">✨ チャレンジ完了！</button>`
+            }
+          </div>
+        </div>
+        <div></div>
+      `;
+      return;
+    }
+    // scenes
+    const scene = TOWN_SCENES[this.townIndex];
+    const total = TOWN_SCENES.length;
+    if (!scene) return;
+    this.uiLayer.innerHTML = `
+      ${this.renderTopHud(`🏘️ みんなで守る まちのごみ処理（${Math.min(this.townIndex + 1, total)}/${total}）`)}
+      <div class="quiz-stage">
+        <div class="guide-bar">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+          <div class="guide-text">${this.townFeedback || scene.naviQuestionHtml}</div>
+        </div>
+        <div class="quiz-card">
+          <div class="quiz-q-col">
+            <div class="quiz-question">${scene.titleHtml}</div>
+          </div>
+          <div class="quiz-choices-col">
+            ${scene.choices
+              .map((c, idx) => {
+                const letters = ['A', 'B', 'C'];
+                const pickedCorrect = this.townResolved && c.isCorrect;
+                const triedWrong = this.townTriedWrong.has(c.id);
+                const stateCls = pickedCorrect ? 'correct-picked' : triedWrong ? 'wrong-tried' : '';
+                const disabledAttr = this.townResolved && !c.isCorrect ? 'disabled style="opacity:0.52;"' : '';
+                return `
+                  <button class="quiz-choice-btn ${stateCls}" data-town-choice="${c.id}" ${disabledAttr}>
+                    <span class="quiz-choice-letter">${pickedCorrect ? '✓' : letters[idx] ?? idx + 1}</span>
+                    <span class="quiz-choice-label">${c.labelHtml}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            this.townResolved
+              ? `<button class="btn btn-green btn-lg" data-action="town-next">
+                  ${this.townIndex < total - 1 ? 'つぎの場面へ ➔' : 'まとめをみる ➔'}
+                 </button>`
+              : ''
+          }
+        </div>
+      </div>
+      <div></div>
+    `;
+  }
+
+  private handleTownChoice(choiceId: string, btn: HTMLElement): void {
+    if (this.townResolved) return;
+    const scene = TOWN_SCENES[this.townIndex];
+    if (!scene) return;
+    const picked = scene.choices.find((c) => c.id === choiceId);
+    if (!picked) return;
+    if (picked.isCorrect) {
+      this.audio.playPop();
+      this.score += 100;
+      this.townResolved = true;
+      this.renderer.spawnStars(0.5, 0.44, 22, true);
+      this.townFeedback = `🌟 <strong>せいかい！</strong> ${scene.explainHtml}`;
+      this.renderTownChallenge();
+      this.bindUiEvents();
+      this.triggerGuideJump();
+    } else {
+      this.townTriedWrong.add(choiceId);
+      this.audio.playGentleShake();
+      btn.classList.add('wrong-tried');
+      btn.classList.remove('shake');
+      void btn.offsetWidth;
+      btn.classList.add('shake');
+      this.townFeedback = '💡 おしい！もういちど、どうしたらいいか<ruby>考<rt>かんが</rt></ruby>えてみよう！';
+      const guideEl = this.uiLayer.querySelector('.guide-text');
+      if (guideEl) guideEl.innerHTML = this.townFeedback;
+    }
+    this.syncWindowState();
+  }
+
+  private advanceTownScene(): void {
+    this.audio.playClick();
+    if (this.townIndex < TOWN_SCENES.length - 1) {
+      this.townIndex += 1;
+      this.townResolved = false;
+      this.townFeedback = '';
+      this.townTriedWrong.clear();
+      this.renderTownChallenge();
+      this.bindUiEvents();
+    } else {
+      this.townPhase = 'summary';
+      this.renderTownChallenge();
+      this.bindUiEvents();
+    }
+  }
+
+  private finishTownChallenge(): void {
+    this.audio.playFanfare();
+    this.townCleared = true;
+    this.persist();
+    this.renderer.spawnConfettiBurst(40);
+    this.townPhase = 'done';
+    this.renderTownChallenge();
+    this.bindUiEvents();
+  }
+
+  // ---------- 最終まとめ「ナビからの最後のたしかめ！」（担当：そら） ----------
+  private renderFinalReview(): void {
+    if (this.finalPhase === 'message' || this.finalPhase === 'done') {
+      const done = this.finalPhase === 'done';
+      this.uiLayer.innerHTML = `
+        ${this.renderTopHud('🌟 ナビからの最後のたしかめ！')}
+        <div class="quiz-stage">
+          <div class="guide-bar">
+            <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+            <div class="guide-text">${done ? '🌟 さいごまでよくがんばったね！ゴミのゆくえ、ばっちりだよ！' : '4もん、よく<ruby>考<rt>かんが</rt></ruby>えたね！さいごのメッセージを<ruby>見<rt>み</rt></ruby>てみよう！'}</div>
+          </div>
+          <div class="quiz-card">
+            <p class="guide-text" style="margin:0; text-align:left; font-size:clamp(16px,2vw,20px);">${FINAL_MESSAGE_HTML}</p>
+            ${
+              done
+                ? `<button class="btn btn-yellow btn-lg" data-action="go-hub">🗺️ マップへもどる</button>`
+                : `<button class="btn btn-green btn-lg" data-action="final-finish">✨ たしかめ完了！</button>`
+            }
+          </div>
+        </div>
+        <div></div>
+      `;
+      return;
+    }
+    const q = this.finalQuestions[this.finalIndex];
+    const total = this.finalQuestions.length;
+    if (!q) return;
+    this.uiLayer.innerHTML = `
+      ${this.renderTopHud(`🌟 ナビからの最後のたしかめ！（${Math.min(this.finalIndex + 1, total)}/${total}）`)}
+      <div class="quiz-stage">
+        <div class="guide-bar">
+          <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
+          <div class="guide-text">${this.finalFeedback || 'さいごのたしかめだよ！どうしてだと思う？'}</div>
+        </div>
+        <div class="quiz-card">
+          <div class="quiz-q-col">
+            <div class="quiz-question">${q.questionHtml}</div>
+          </div>
+          <div class="quiz-choices-col">
+            ${q.choices
+              .map((c, idx) => {
+                const letters = ['A', 'B', 'C'];
+                const pickedCorrect = this.finalResolved && c.isCorrect;
+                const triedWrong = this.finalTriedWrong.has(c.id);
+                const stateCls = pickedCorrect ? 'correct-picked' : triedWrong ? 'wrong-tried' : '';
+                const disabledAttr = this.finalResolved && !c.isCorrect ? 'disabled style="opacity:0.52;"' : '';
+                return `
+                  <button class="quiz-choice-btn ${stateCls}" data-final-choice="${c.id}" ${disabledAttr}>
+                    <span class="quiz-choice-letter">${pickedCorrect ? '✓' : letters[idx] ?? idx + 1}</span>
+                    <span class="quiz-choice-label">${c.labelHtml}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            this.finalResolved
+              ? `<button class="btn btn-green btn-lg" data-action="final-next">
+                  ${this.finalIndex < total - 1 ? 'つぎのもんだいへ ➔' : 'さいごのメッセージへ ➔'}
+                 </button>`
+              : ''
+          }
+        </div>
+      </div>
+      <div></div>
+    `;
+  }
+
+  private handleFinalChoice(choiceId: string, btn: HTMLElement): void {
+    if (this.finalResolved) return;
+    const q = this.finalQuestions[this.finalIndex];
+    if (!q) return;
+    const picked = q.choices.find((c) => c.id === choiceId);
+    if (!picked) return;
+    if (picked.isCorrect) {
+      this.audio.playPop();
+      this.score += 100;
+      this.finalResolved = true;
+      this.renderer.spawnStars(0.5, 0.44, 22, true);
+      this.finalFeedback = `🌟 <strong>せいかい！</strong> ${q.explainHtml}`;
+      this.renderFinalReview();
+      this.bindUiEvents();
+      this.triggerGuideJump();
+    } else {
+      this.finalTriedWrong.add(choiceId);
+      this.audio.playGentleShake();
+      btn.classList.add('wrong-tried');
+      btn.classList.remove('shake');
+      void btn.offsetWidth;
+      btn.classList.add('shake');
+      this.finalFeedback = '💡 おしい！もういちど<ruby>考<rt>かんが</rt></ruby>えてみよう！';
+      const guideEl = this.uiLayer.querySelector('.guide-text');
+      if (guideEl) guideEl.innerHTML = this.finalFeedback;
+    }
+    this.syncWindowState();
+  }
+
+  private advanceFinalReview(): void {
+    this.audio.playClick();
+    if (this.finalIndex < this.finalQuestions.length - 1) {
+      this.finalIndex += 1;
+      this.finalResolved = false;
+      this.finalFeedback = '';
+      this.finalTriedWrong.clear();
+      this.renderFinalReview();
+      this.bindUiEvents();
+    } else {
+      this.finalPhase = 'message';
+      this.renderFinalReview();
+      this.bindUiEvents();
+    }
+  }
+
+  private finishFinalReview(): void {
+    this.audio.playFanfare();
+    this.finalCleared = true;
+    this.persist();
+    this.renderer.spawnConfettiBurst(40);
+    this.finalPhase = 'done';
+    this.renderFinalReview();
+    this.bindUiEvents();
   }
 
   // ---------- GOAL SCREEN ----------
@@ -1699,13 +2656,22 @@ class EcoAdventureGame {
     this.syncWindowState();
   }
 
-  // ---------- MINI-GAME B: CRANE CATCH ----------
+  // ---------- MINI-GAME B: ごみピット クレーン体験 ----------
   private setupCraneMiniGame(): void {
-    this.craneCaughtCount = 0;
+    this.craneRound = 0;
+    this.craneMixed = false;
+    this.craneDelivered = 0;
     this.craneMsg = '';
     this.craneHint = '';
-    const craneItems = buildVariedSortQueue(this.craneTotal);
-    const pitItems: CranePitItem[] = craneItems.map((def, idx) => ({
+    // ピットにあるのは「もやすゴミ」だけ（資源ごみは焼却炉へ送らない）
+    const burnableDefs = this.shuffleCopy([
+      SORT_ITEMS_CATALOG.food,
+      SORT_ITEMS_CATALOG.fish_veggie,
+      SORT_ITEMS_CATALOG.fallen_leaves,
+      SORT_ITEMS_CATALOG.dirty_tissue,
+      SORT_ITEMS_CATALOG.chopsticks,
+    ]);
+    const pitItems: CranePitItem[] = burnableDefs.map((def, idx) => ({
       id: idx,
       spriteKey: def.spriteKey,
       category: def.category,
@@ -1733,18 +2699,25 @@ class EcoAdventureGame {
     const cr = this.renderer.crane;
     const defaultGuide =
       cr.phase === 'choose' && cr.heldItem
-        ? `🪝 <strong>${cr.heldItem.nameHtml}</strong>をつかんだよ！どちらの<ruby>施設<rt>しせつ</rt></ruby>へはこぶ？`
+        ? this.craneMixed
+          ? `🪝 <strong>${cr.heldItem.nameHtml}</strong>をまぜたよ！つぎは<ruby>焼却炉<rt>しょうきゃくろ</rt></ruby>へ<ruby>送<rt>おく</rt></ruby>ろう！`
+          : `🪝 <strong>${cr.heldItem.nameHtml}</strong>をつかんだよ！まずはピットで<strong>まぜよう</strong>！`
         : cr.phase === 'deliver'
-          ? '🚚 クレーンで<ruby>処理施設<rt>しょりしせつ</rt></ruby>へはこんでいるよ！'
+          ? '🚚 クレーンで<ruby>焼却炉<rt>しょうきゃくろ</rt></ruby>へはこんでいるよ！'
           : 'クレーンがうごいているよ！ゴミのうえでタップして<strong>つかまえよう</strong>！';
 
     this.uiLayer.innerHTML = `
-      ${this.renderTopHud(`🪝 ごみクレーン キャッチ（${this.craneCaughtCount}/${this.craneTotal}）`)}
+      ${this.renderTopHud(`🪝 ごみピット クレーン体験（${this.craneDelivered}/${this.craneRoundsTotal}かい）`)}
       <div class="conveyor-hud-middle">
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
           <div class="guide-bar">
             <img class="guide-mini navi-face" src="${this.guideImg()}" alt="ナビ">
             <div class="guide-text">${this.craneMsg || defaultGuide}</div>
+          </div>
+          <div class="crane-steps-strip">
+            ${CRANE_PIT_STEPS.map(
+              (s, i) => `<span class="crane-step-chip ${i < 2 ? 'done-step' : ''}">${s.icon} ${s.titleHtml}</span>`
+            ).join('<span class="crane-step-arrow">➔</span>')}
           </div>
           ${cr.heldItem ? `<div class="sort-item-tag">${cr.heldItem.nameHtml}</div>` : ''}
         </div>
@@ -1753,22 +2726,13 @@ class EcoAdventureGame {
           ${this.craneHint ? `<div class="hint-bubble">${this.craneHint}</div>` : ''}
           ${
             cr.phase === 'choose'
-              ? `<div class="bins-row">
-                   <button class="sort-bin-btn bin-burnable" data-crane-chute="burnable">
-                     <div class="bin-icon-circle">🔥</div>
-                     <div class="bin-text-col">
-                       <div class="bin-title"><ruby>焼却炉<rt>しょうきゃくろ</rt></ruby>へはこぶ</div>
-                       <div class="bin-sub">もやすゴミ</div>
-                     </div>
-                   </button>
-                   <button class="sort-bin-btn bin-resource" data-crane-chute="resource">
-                     <div class="bin-icon-circle">♻️</div>
-                     <div class="bin-text-col">
-                       <div class="bin-title">リサイクルへはこぶ</div>
-                       <div class="bin-sub"><ruby>資源<rt>しげん</rt></ruby>ゴミ</div>
-                     </div>
-                   </button>
-                 </div>`
+              ? this.craneMixed
+                ? `<button class="btn btn-orange btn-lg" data-crane-action="furnace">
+                     🔥 <ruby>焼却炉<rt>しょうきゃくろ</rt></ruby>へ<ruby>送<rt>おく</rt></ruby>る！
+                   </button>`
+                : `<button class="btn btn-sky btn-lg" data-crane-action="mix">
+                     🌀 ピットでまぜる！
+                   </button>`
               : `<button class="btn btn-orange btn-lg" data-action="crane-drop" ${cr.phase !== 'aim' ? 'disabled style="opacity:0.65;"' : ''}>
                    🪝 クレーンをおろす！
                  </button>`
@@ -1835,22 +2799,23 @@ class EcoAdventureGame {
         }
       }
     } else if (cr.phase === 'deliver' && cr.targetChute) {
-      const destX = cr.targetChute === 'burnable' ? 0.22 : 0.78;
+      const destX = 0.22; // 焼却炉はひだり
       const diff = destX - cr.trolleyX;
       const step = Math.sign(diff) * Math.min(Math.abs(diff), dt * 0.85);
       cr.trolleyX += step;
       if (Math.abs(destX - cr.trolleyX) < 0.01) {
-        const dest = cr.targetChute;
         cr.clawOpen = 0.88;
         cr.heldItem = null;
         cr.targetChute = null;
-        this.craneCaughtCount += 1;
+        this.craneDelivered += 1;
+        this.craneRound += 1;
+        this.craneMixed = false;
         this.score += 100;
         this.audio.playMachine();
-        this.renderer.triggerProcessEffect(dest === 'burnable' ? 'incinerate' : 'recycle');
-        this.renderer.spawnStars(destX, 0.45, 20, dest === 'resource');
+        this.renderer.triggerProcessEffect('incinerate');
+        this.renderer.spawnStars(destX, 0.45, 20, false);
 
-        if (this.craneCaughtCount >= this.craneTotal) {
+        if (this.craneDelivered >= this.craneRoundsTotal) {
           cr.phase = 'done';
           this.craneCleared = true;
           this.persist();
@@ -1859,14 +2824,14 @@ class EcoAdventureGame {
             if (this.screen === 'minigame_crane') {
               this.showMiniGameClearModal(
                 '🪝 クレーンめいじん！',
-                '5つのゴミをクレーンでじょうずにつかんで、<ruby>正<rt>ただ</rt></ruby>しい<ruby>施設<rt>しせつ</rt></ruby>へはこべたね！<ruby>処理場<rt>しょりじょう</rt></ruby>でも大きなクレーンがゴミをまぜたりはこんだりして大かつやくしているよ！',
+                '3かい、ゴミをまぜて<ruby>焼却炉<rt>しょうきゃくろ</rt></ruby>へ<ruby>送<rt>おく</rt></ruby>れたね！<ruby>処理場<rt>しょりじょう</rt></ruby>でも大きなクレーンがゴミをまぜたりはこんだりして大かつやくしているよ！',
                 'minigame_crane'
               );
             }
           }, 700);
         } else {
           cr.phase = 'aim';
-          this.craneMsg = '🌟 ナイスキャッチ！つぎのゴミもつかまえよう！';
+          this.craneMsg = '🌟 ナイス！つぎのゴミもつかまえよう！';
           this.renderCurrentScreen();
           this.triggerGuideJump();
         }
@@ -1874,29 +2839,61 @@ class EcoAdventureGame {
     }
   }
 
-  private handleCraneChuteChoice(dest: SortCategory): void {
+  /** クレーン体験：まぜる → 焼却炉へ送る（分別振り分けはしない） */
+  private handleCraneAction(action: 'mix' | 'furnace'): void {
     const cr = this.renderer.crane;
     if (!cr.active || cr.phase !== 'choose' || !cr.heldItem) return;
-    if (cr.heldItem.category === dest) {
+    if (action === 'mix') {
+      if (this.craneMixed) return;
+      this.craneMixed = true;
+      this.audio.playPop();
+      this.renderer.spawnStars(cr.trolleyX, 0.55, 18, false);
+      cr.wobbleTimer = 0.6;
+      this.craneMsg = '🌀 ゴミをまぜたよ！';
+      this.craneHint = `💡 どうしてまぜるのかな？ ${CRANE_MIX_REASON_HTML}`;
+      this.renderCurrentScreen();
+      this.triggerGuideJump();
+    } else {
+      if (!this.craneMixed) return;
       this.audio.playPop();
       this.craneHint = '';
       this.craneMsg = '';
-      cr.targetChute = dest;
+      cr.targetChute = 'burnable';
       cr.phase = 'deliver';
       this.renderCurrentScreen();
-    } else {
-      this.audio.playGentleShake();
-      cr.wobbleTimer = 0.45;
-      this.craneHint =
-        cr.heldItem.category === 'burnable'
-          ? '🔥 もやすゴミは、ひだりの<strong><ruby>焼却炉<rt>しょうきゃくろ</rt></ruby></strong>へはこんでみよう！'
-          : '♻️ <ruby>資源<rt>しげん</rt></ruby>ゴミは、みぎの<strong>リサイクル</strong>へはこんでみよう！';
-      this.renderCurrentScreen();
     }
+    this.syncWindowState();
   }
 
   // ---------- MINI-GAME C: ECO QUIZ CORNER ----------
   private setupEcoQuiz(): void {
+    // 20問から8分野をまんべんなく1問ずつ＋残りから2問＝10問をランダムに選ぶ
+    const byField = new Map<string, EcoQuizQuestion[]>();
+    for (const q of ECO_QUIZ_QUESTIONS) {
+      const list = byField.get(q.field) ?? [];
+      list.push(q);
+      byField.set(q.field, list);
+    }
+    const fields = [...byField.keys()];
+    const picked: EcoQuizQuestion[] = [];
+    // 1周目：各分野から1問ずつ
+    for (const f of this.shuffleCopy(fields)) {
+      const list = this.shuffleCopy(byField.get(f)!);
+      const q = list.shift();
+      if (q) picked.push(q);
+      byField.set(f, list);
+    }
+    // 2周目：残りの多い分野から2問
+    const remaining = this.shuffleCopy(fields)
+      .flatMap((f) => byField.get(f) ?? [])
+      .slice(0, 2);
+    picked.push(...remaining);
+    // 選択肢の順番もシャッフル（正誤判定は isCorrect で行う）
+    this.quizQuestions = this.shuffleCopy(picked).map((q) => ({
+      ...q,
+      choices: this.shuffleCopy(q.choices),
+    }));
+    this.quizTotal = this.quizQuestions.length;
     this.quizIndex = 0;
     this.quizResolved = false;
     this.quizFeedback = '';
@@ -1904,18 +2901,19 @@ class EcoAdventureGame {
     this.quizHadWrongOnCurrent = false;
     this.quizStreak = 0;
     this.quizTriedWrong.clear();
+    this.quizFieldScoresThisRun = {};
   }
 
   private renderEcoQuiz(): void {
-    const q = ECO_QUIZ_QUESTIONS[this.quizIndex];
-    const total = ECO_QUIZ_QUESTIONS.length;
+    const q = this.quizQuestions[this.quizIndex];
+    const total = this.quizQuestions.length;
     if (!q) return;
 
     const guideMsg =
       this.quizFeedback ||
       'もんだいをよんで、せいかいだと思うボタンをタップしてね！（まちがえてもなんかいでもちょうせんできるよ！）';
 
-    const progressDotsHtml = ECO_QUIZ_QUESTIONS.map((_, i) => {
+    const progressDotsHtml = this.quizQuestions.map((_, i) => {
       const done = i < this.quizIndex || (i === this.quizIndex && this.quizResolved);
       const isCurrent = i === this.quizIndex && !this.quizResolved;
       const cls = done ? 'done' : isCurrent ? 'current' : '';
@@ -1945,6 +2943,7 @@ class EcoAdventureGame {
             </div>
             <div class="quiz-q-col">
               <span class="quiz-badge" style="background:${q.badgeColor};">${q.badge}</span>
+              <span class="quiz-field-tag">📚 ${q.field}</span>
               <div class="quiz-question">${q.questionHtml}</div>
             </div>
           </div>
@@ -1980,7 +2979,7 @@ class EcoAdventureGame {
 
   private handleEcoQuizChoice(choiceId: string, btn: HTMLElement): void {
     if (this.quizResolved) return;
-    const q = ECO_QUIZ_QUESTIONS[this.quizIndex];
+    const q = this.quizQuestions[this.quizIndex];
     if (!q) return;
     const picked = q.choices.find((c) => c.id === choiceId);
     if (!picked) return;
@@ -1990,6 +2989,13 @@ class EcoAdventureGame {
       if (!this.quizHadWrongOnCurrent) {
         this.quizFirstTryCorrect += 1;
         this.quizStreak += 1;
+        // 分野ごとの正解数を保存（ランキング化しない）。
+        // 累計（ecoQuizFieldScores）とは別に、こんかいの分も数えて
+        // クリアモーダルには「こんかい」の正解状況だけを表示する。
+        this.ecoQuizFieldScores[q.field] = (this.ecoQuizFieldScores[q.field] ?? 0) + 1;
+        this.quizFieldScoresThisRun[q.field] =
+          (this.quizFieldScoresThisRun[q.field] ?? 0) + 1;
+        this.persist();
       } else {
         this.quizStreak = 0;
       }
@@ -2029,7 +3035,7 @@ class EcoAdventureGame {
 
   private advanceEcoQuiz(): void {
     this.audio.playClick();
-    if (this.quizIndex < ECO_QUIZ_QUESTIONS.length - 1) {
+    if (this.quizIndex < this.quizQuestions.length - 1) {
       this.quizIndex += 1;
       this.quizResolved = false;
       this.quizFeedback = '';
@@ -2044,7 +3050,7 @@ class EcoAdventureGame {
   }
 
   private showEcoQuizClearModal(): void {
-    const total = ECO_QUIZ_QUESTIONS.length;
+    const total = this.quizQuestions.length;
     this.ecoQuizCleared = true;
     this.ecoQuizBestScore = Math.max(this.ecoQuizBestScore, this.quizFirstTryCorrect);
     this.persist();
@@ -2060,6 +3066,13 @@ class EcoAdventureGame {
         : this.quizFirstTryCorrect >= Math.ceil(total * 0.75)
           ? '⭐⭐ すごい！エコクイズはかせ！'
           : '⭐ ぜんもんクリア！おめでとう！';
+
+    // 分野ごとの正解数（こんかいのプレイの分だけ表示する。累計はまぜない。
+    // 失敗を目立たせない・ランキング化しない）
+    const fieldRows = Object.entries(this.quizFieldScoresThisRun)
+      .filter(([, n]) => n > 0)
+      .map(([field, n]) => `<div class="quiz-field-row"><span>📚 ${field}</span><span><strong>${n}</strong>もん せいかい</span></div>`)
+      .join('');
 
     this.modalLayer.innerHTML = `
       <div class="modal-backdrop">
@@ -2077,6 +3090,7 @@ class EcoAdventureGame {
               <div class="choice-desc">スタンプちょうに とくべつスタンプがふえたよ！</div>
             </div>
           </div>
+          ${fieldRows ? `<div class="choice-desc">📚 こんかいの ちょうせんで、分野ごとに せいかいできた もんだいだよ。</div><div class="quiz-field-scores">${fieldRows}</div>` : ''}
           <p class="guide-text" style="margin:0;">
             ゴミの<ruby>分別<rt>ぶんべつ</rt></ruby>や4R、<ruby>処理場<rt>しょりじょう</rt></ruby>のしくみをたくさんまなべたね！おうちでもぜひ<ruby>実践<rt>じっせん</rt></ruby>してみよう！
           </p>
@@ -2241,7 +3255,7 @@ class EcoAdventureGame {
 
   private openStampsModal(): void {
     this.audio.playClick();
-    const quizTotal = ECO_QUIZ_QUESTIONS.length;
+    const quizTotal = this.quizTotal || 10;
     this.modalLayer.innerHTML = `
       <div class="modal-backdrop" data-close-modal="true">
         <div class="modal-panel">
@@ -2365,8 +3379,36 @@ class EcoAdventureGame {
         } else if (act === 'go-eco-quiz') {
           this.audio.playClick();
           this.goToScreen('eco_quiz');
+        } else if (act === 'go-town') {
+          this.audio.playClick();
+          this.goToScreen('town_challenge');
+        } else if (act === 'go-final') {
+          this.audio.playClick();
+          this.goToScreen('final_review');
         } else if (act === 'quiz-next') {
           this.advanceEcoQuiz();
+        } else if (act === 'town-start') {
+          this.audio.playClick();
+          this.townPhase = 'scenes';
+          this.renderTownChallenge();
+          this.bindUiEvents();
+        } else if (act === 'town-next') {
+          this.advanceTownScene();
+        } else if (act === 'town-finish') {
+          this.finishTownChallenge();
+        } else if (act === 'final-next') {
+          this.advanceFinalReview();
+        } else if (act === 'final-finish') {
+          this.finishFinalReview();
+        } else if (act === 'm5-next-step') {
+          this.advanceM5Step();
+        } else if (act === 'pet-order-reset') {
+          this.audio.playClick();
+          this.m5PetOrder = this.shuffleCopy(M5_PET_FLOW.map((s) => s.id));
+          this.m5PetPlaced = [];
+          this.m5PetWrongId = null;
+          this.renderMission5();
+          this.bindUiEvents();
         } else if (act === 'pet-action') {
           this.handlePetPrepAction();
         } else if (act === 'crane-drop') {
@@ -2382,20 +3424,7 @@ class EcoAdventureGame {
           this.persist();
           this.renderCurrentScreen();
         } else if (act === 'm1-next') {
-          this.audio.playClick();
-          if (this.m1Step === 0) {
-            this.m1Step = 1;
-            this.m1Resolved = false;
-            this.m1Feedback = '';
-            this.renderMission1();
-            this.bindUiEvents();
-          } else {
-            this.completeMission(
-              1,
-              ['refuse', 'reduce'],
-              'いらないものを<ruby>断<rt>ことわ</rt></ruby>る「リフューズ」と、ゴミを<ruby>減<rt>へ</rt></ruby>らす「リデュース」をまなんだよ！'
-            );
-          }
+          this.advanceMission1();
         } else if (act === 'm2-next') {
           this.audio.playClick();
           if (this.m2Step < 2) {
@@ -2405,12 +3434,23 @@ class EcoAdventureGame {
             this.renderMission2();
             this.bindUiEvents();
           } else {
-            this.completeMission(
-              2,
-              ['reuse'],
-              'まだ<ruby>使<rt>つか</rt></ruby>えるものを<ruby>繰<rt>く</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>し<ruby>活用<rt>かつよう</rt></ruby>する「リユース」をまなんだよ！'
-            );
+            // 3場面のあとはリユースの例 → 判断問題へ
+            this.m2Phase = 'examples';
+            this.renderMission2();
+            this.bindUiEvents();
           }
+        } else if (act === 'm2-examples-next') {
+          this.audio.playClick();
+          this.m2Phase = 'judge';
+          this.m2JudgeQuestions = this.shuffleCopy(M2_JUDGE_QUESTIONS);
+          this.m2JudgeIndex = 0;
+          this.m2JudgeResolved = false;
+          this.m2JudgeFeedback = '';
+          this.m2JudgeTriedWrong.clear();
+          this.renderMission2();
+          this.bindUiEvents();
+        } else if (act === 'm2-judge-next') {
+          this.advanceM2Judge();
         } else if (act === 'm5-finish') {
           this.audio.playClick();
           this.completeMission(
@@ -2428,6 +3468,10 @@ class EcoAdventureGame {
           this.craneCleared = false;
           this.ecoQuizCleared = false;
           this.ecoQuizBestScore = 0;
+          this.townCleared = false;
+          this.finalCleared = false;
+          this.ecoQuizFieldScores = {};
+          this.m5PetOrderCleared = false;
           this.all4RCelebrated = false;
           this.score = 0;
           this.maxCombo = 0;
@@ -2464,10 +3508,10 @@ class EcoAdventureGame {
       });
     });
 
-    this.uiLayer.querySelectorAll<HTMLElement>('[data-m1]').forEach((el) => {
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-m1-choice]').forEach((el) => {
       el.addEventListener('click', () => {
         this.audio.unlock();
-        this.handleMission1Choice(el.dataset.m1!, el);
+        this.handleMission1Choice(el.dataset.m1Choice!, el);
       });
     });
 
@@ -2478,24 +3522,59 @@ class EcoAdventureGame {
       });
     });
 
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-m2-judge]').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.audio.unlock();
+        this.handleM2JudgeChoice(el.dataset.m2Judge!, el);
+      });
+    });
+
     this.uiLayer.querySelectorAll<HTMLElement>('[data-sort]').forEach((el) => {
       el.addEventListener('click', () => {
         this.audio.unlock();
-        this.handleSortChoice(el.dataset.sort as SortCategory);
+        this.handleSortChoice(Number(el.dataset.sort));
       });
     });
 
     this.uiLayer.querySelectorAll<HTMLElement>('[data-process]').forEach((el) => {
       el.addEventListener('click', () => {
         this.audio.unlock();
-        this.handleProcessChoice(el.dataset.process as SortCategory);
+        this.handleProcessChoice(el.dataset.process as 'burnable' | 'resource');
       });
     });
 
-    this.uiLayer.querySelectorAll<HTMLElement>('[data-crane-chute]').forEach((el) => {
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-crane-action]').forEach((el) => {
       el.addEventListener('click', () => {
         this.audio.unlock();
-        this.handleCraneChuteChoice(el.dataset.craneChute as SortCategory);
+        this.handleCraneAction(el.dataset.craneAction as 'mix' | 'furnace');
+      });
+    });
+
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-m5-tab]').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.audio.unlock();
+        this.switchM5Tab(el.dataset.m5Tab!);
+      });
+    });
+
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-pet-order]').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.audio.unlock();
+        this.handlePetOrderPick(el.dataset.petOrder!);
+      });
+    });
+
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-town-choice]').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.audio.unlock();
+        this.handleTownChoice(el.dataset.townChoice!, el);
+      });
+    });
+
+    this.uiLayer.querySelectorAll<HTMLElement>('[data-final-choice]').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.audio.unlock();
+        this.handleFinalChoice(el.dataset.finalChoice!, el);
       });
     });
 

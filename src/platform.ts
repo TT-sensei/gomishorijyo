@@ -1,6 +1,5 @@
-import { SaveProgress } from './types';
+import { SAVE_KEY, SaveProgress } from './types';
 
-const SAVE_KEY = 'gomi_tanken_save_v1';
 const memoryFallback = new Map<string, string>();
 
 const DEFAULT_SAVE: SaveProgress = {
@@ -13,6 +12,10 @@ const DEFAULT_SAVE: SaveProgress = {
   ecoQuizCleared: false,
   ecoQuizBestScore: 0,
   muted: false,
+  townCleared: false,
+  finalCleared: false,
+  ecoQuizFieldScores: {},
+  m5PetOrderCleared: false,
 };
 
 export interface LoadResult {
@@ -29,6 +32,7 @@ function parseProgress(raw: string | null): SaveProgress {
       cards: [],
       discoveries: [],
       favoriteCrafts: [],
+      ecoQuizFieldScores: {},
     };
   }
   const parsed = JSON.parse(raw) as Partial<SaveProgress>;
@@ -42,6 +46,13 @@ function parseProgress(raw: string | null): SaveProgress {
     ecoQuizCleared: Boolean(parsed.ecoQuizCleared),
     ecoQuizBestScore: typeof parsed.ecoQuizBestScore === 'number' ? parsed.ecoQuizBestScore : 0,
     muted: Boolean(parsed.muted),
+    townCleared: Boolean(parsed.townCleared),
+    finalCleared: Boolean(parsed.finalCleared),
+    ecoQuizFieldScores:
+      parsed.ecoQuizFieldScores && typeof parsed.ecoQuizFieldScores === 'object'
+        ? parsed.ecoQuizFieldScores
+        : {},
+    m5PetOrderCleared: Boolean(parsed.m5PetOrderCleared),
   };
 }
 
@@ -88,6 +99,7 @@ export async function loadProgress(): Promise<LoadResult> {
         cards: [],
         discoveries: [],
         favoriteCrafts: [],
+        ecoQuizFieldScores: {},
       },
       timedOut: false,
     };
